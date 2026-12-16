@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "outputDirectory": "client/dist",
   "installCommand": "npm install --include=optional && npm --prefix client install --include=optional --no-package-lock",
   "crons": [
     {
