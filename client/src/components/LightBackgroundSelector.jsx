@@ -37,16 +37,16 @@ const PREVIEW_STYLES = {
 
 export default function LightBackgroundSelector() {
   const { isDark, setTheme, lightTemplate, setLightTemplate, resetLightTemplate } = useTheme();
-  const { play } = useSound();
+  const { playSound } = useSound();
 
   const handleSelect = (id) => {
-    play('toggle');
+    playSound?.('toggle');
     if (isDark) setTheme('light');
     setLightTemplate(id);
   };
 
   const handleReset = () => {
-    play('toggle');
+    playSound?.('toggle');
     resetLightTemplate();
   };
 
@@ -68,7 +68,7 @@ export default function LightBackgroundSelector() {
             <button
               type="button"
               onClick={() => {
-                play('toggle');
+                playSound?.('toggle');
                 setTheme('light');
               }}
               className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#7049F5]/15 text-[#A78BFA] border border-[#7049F5]/30 hover:bg-[#7049F5]/25 transition flex items-center gap-1.5"
