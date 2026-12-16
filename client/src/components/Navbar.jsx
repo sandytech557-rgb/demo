@@ -299,77 +299,6 @@ export default function Navbar() {
             {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-[#7049F5]" />}
           </button>
 
-          {/* Sound Effects Control (Global Mute & Volume) */}
-          <div className="relative" ref={soundRef}>
-            <div className="flex items-center overflow-hidden rounded-xl border border-[#293047] bg-[#171E30]">
-              <button
-                type="button"
-                onClick={toggleSound}
-                aria-pressed={soundEnabled}
-                aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-                title={soundEnabled ? 'UI Sounds ON (click to mute)' : 'UI Sounds OFF (click to enable)'}
-                className={`flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold transition ${
-                  soundEnabled ? 'text-[#22C55E] hover:bg-[#202A40]' : 'text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]'
-                }`}
-              >
-                {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('buttonClick');
-                  setSoundMenuOpen((v) => !v);
-                }}
-                aria-label="Open volume settings"
-                className="flex h-9 items-center border-l border-[#293047] px-1.5 text-[10px] font-bold text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
-              >
-                {Math.round(volume * 100)}%
-              </button>
-            </div>
-
-            {soundMenuOpen && (
-              <div className="animate-modal-in absolute right-0 mt-2 w-60 rounded-2xl border border-[#293047] bg-[#171E30] p-3.5 shadow-2xl">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#F8FAFC]">UI Sound Effects</span>
-                  <button
-                    type="button"
-                    onClick={toggleSound}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      soundEnabled ? 'bg-[#22C55E]/15 text-[#22C55E]' : 'bg-[#111827] text-[#94A3B8]'
-                    }`}
-                  >
-                    {soundEnabled ? 'ON' : 'OFF'}
-                  </button>
-                </div>
-                <div className="mt-3">
-                  <div className="flex justify-between text-[11px] text-[#94A3B8]">
-                    <span>Volume</span>
-                    <span className="font-semibold text-[#F8FAFC]">{Math.round(volume * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5"
-                    max="100"
-                    value={Math.round(volume * 100)}
-                    onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                    aria-label="Sound effects volume"
-                    className="mt-1.5 w-full accent-[#7049F5]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!soundEnabled) toggleSound();
-                    else playSound('loginSuccess');
-                  }}
-                  className="mt-2.5 w-full rounded-xl border border-[#293047] bg-[#111827] py-1.5 text-[11px] font-semibold text-[#398BFF] hover:bg-[#202A40]"
-                >
-                  Test Sound Chime
-                </button>
-              </div>
-            )}
-          </div>
-
           {user?.role === 'admin' && (
             <Link
               to="/admin"
@@ -452,17 +381,6 @@ export default function Navbar() {
           </button>
           <button
             type="button"
-            onClick={toggleSound}
-            aria-pressed={soundEnabled}
-            aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-            className={`rounded-xl border border-[#293047] bg-[#171E30] p-2 transition ${
-              soundEnabled ? 'text-[#22C55E]' : 'text-[#94A3B8]'
-            }`}
-          >
-            {soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-          </button>
-          <button
-            type="button"
             onClick={() => {
               playSound('toggle');
               setMobileOpen((o) => !o);
@@ -539,77 +457,6 @@ export default function Navbar() {
           >
             {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-[#7049F5]" />}
           </button>
-
-          {/* Sound Effects Control (Global Mute & Volume) */}
-          <div className="relative" ref={soundRef}>
-            <div className="flex items-center overflow-hidden rounded-xl border border-[#293047] bg-[#171E30]">
-              <button
-                type="button"
-                onClick={toggleSound}
-                aria-pressed={soundEnabled}
-                aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-                title={soundEnabled ? 'UI Sounds ON (click to mute)' : 'UI Sounds OFF (click to enable)'}
-                className={`flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold transition ${
-                  soundEnabled ? 'text-[#22C55E] hover:bg-[#202A40]' : 'text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]'
-                }`}
-              >
-                {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('buttonClick');
-                  setSoundMenuOpen((v) => !v);
-                }}
-                aria-label="Open volume settings"
-                className="flex h-9 items-center border-l border-[#293047] px-1.5 text-[10px] font-bold text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
-              >
-                {Math.round(volume * 100)}%
-              </button>
-            </div>
-
-            {soundMenuOpen && (
-              <div className="animate-modal-in absolute right-0 mt-2 w-60 rounded-2xl border border-[#293047] bg-[#171E30] p-3.5 shadow-2xl">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#F8FAFC]">UI Sound Effects</span>
-                  <button
-                    type="button"
-                    onClick={toggleSound}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      soundEnabled ? 'bg-[#22C55E]/15 text-[#22C55E]' : 'bg-[#111827] text-[#94A3B8]'
-                    }`}
-                  >
-                    {soundEnabled ? 'ON' : 'OFF'}
-                  </button>
-                </div>
-                <div className="mt-3">
-                  <div className="flex justify-between text-[11px] text-[#94A3B8]">
-                    <span>Volume</span>
-                    <span className="font-semibold text-[#F8FAFC]">{Math.round(volume * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5"
-                    max="100"
-                    value={Math.round(volume * 100)}
-                    onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                    aria-label="Sound effects volume"
-                    className="mt-1.5 w-full accent-[#7049F5]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!soundEnabled) toggleSound();
-                    else playSound('loginSuccess');
-                  }}
-                  className="mt-2.5 w-full rounded-xl border border-[#293047] bg-[#111827] py-1.5 text-[11px] font-semibold text-[#398BFF] hover:bg-[#202A40]"
-                >
-                  Test Sound Chime
-                </button>
-              </div>
-            )}
-          </div>
 
           {user?.role === 'admin' && (
               <Link
