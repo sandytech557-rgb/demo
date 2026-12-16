@@ -107,6 +107,20 @@ html.light .text-slate-300,
 html.light .text-slate-400 {
   color: var(--ss-text-secondary) !important;
 }
+html.light .text-\[\#93C5FD\],
+html.light .text-blue-200,
+html.light .text-blue-300 {
+  color: #1d4ed8 !important;
+}
+html.light .text-\[\#C4B5FD\],
+html.light .text-\[\#A78BFA\],
+html.light .text-\[\#E0E7FF\],
+html.light .text-purple-200,
+html.light .text-purple-300,
+html.light .text-indigo-200,
+html.light .text-indigo-300 {
+  color: #4f46e5 !important;
+}
 html.light .text-white:not(.bg-\[\#7049F5\]):not([class*="bg-gradient-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]) {
   color: var(--ss-text-primary) !important;
 }
