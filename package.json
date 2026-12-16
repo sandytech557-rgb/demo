@@ -1,0 +1,21 @@
+{
+  "name": "hacksphere",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "node dev.mjs",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test:browser": "node tests/browser-audit.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

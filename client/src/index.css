@@ -1,0 +1,383 @@
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  html.light {
+    color-scheme: light;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #090d18;
+    color: #f8fafc;
+    transition: background-color 250ms ease, color 250ms ease;
+  }
+  html.light body {
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-property: background-color, border-color, color;
+    transition-duration: 220ms;
+    transition-timing-function: ease;
+  }
+  button:not(:disabled),
+  a[role='button'],
+  [type='submit']:not(:disabled) {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, filter 180ms ease;
+  }
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
+}
+
+/* Complete Light Mode surface, border, and text overrides */
+html.light .bg-\[\#090D18\],
+html.light .bg-\[\#090D18\]\/90,
+html.light .bg-\[\#090D18\]\/85,
+html.light .bg-\[\#090D18\]\/75,
+html.light .bg-\[\#090D18\]\/70 {
+  background-color: #f8fafc !important;
+}
+html.light .bg-\[\#111827\],
+html.light .bg-\[\#111827\]\/95,
+html.light .bg-\[\#111827\]\/90 {
+  background-color: #f1f5f9 !important;
+}
+html.light .bg-\[\#171E30\],
+/* SkillSwap-inspired Light Mode Palette (Default Light Mode) */
+html.light {
+  --ss-bg-base: #F8FAFC;
+  --ss-bg-surface: #FFFFFF;
+  --ss-bg-subtle: #F1F5F9;
+  --ss-bg-pill: #EEF2FF;
+  --ss-text-primary: #0F172A;
+  --ss-text-secondary: #475569;
+  --ss-accent-indigo: #6366F1;
+  --ss-accent-violet: #8B5CF6;
+  --ss-accent-text: #4F46E5;
+  --ss-border: rgba(226, 232, 240, 0.9);
+  --ss-border-indigo: #C7D2FE;
+  --ss-shadow-card: 0 10px 30px -10px rgba(99, 102, 241, 0.14);
+  --ss-gradient-primary: linear-gradient(135deg, #6366F1, #8B5CF6);
+}
+
+html.light body,
+html.light .bg-\[\#090D18\] {
+  background-color: var(--ss-bg-base) !important;
+  color: var(--ss-text-primary) !important;
+}
+html.light .bg-\[\#111827\] {
+  background-color: var(--ss-bg-subtle) !important;
+}
+html.light .bg-\[\#171E30\] {
+  background-color: var(--ss-bg-surface) !important;
+  border-color: var(--ss-border) !important;
+  box-shadow: var(--ss-shadow-card);
+}
+html.light .bg-\[\#171E30\]\/95 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(12px);
+}
+html.light .bg-\[\#202A40\],
+html.light .hover\:bg-\[\#202A40\]:hover {
+  background-color: var(--ss-bg-pill) !important;
+  color: var(--ss-accent-text) !important;
+}
+html.light .border-\[\#293047\] {
+  border-color: var(--ss-border) !important;
+}
+html.light .text-\[\#F8FAFC\],
+html.light .hover\:text-\[\#F8FAFC\]:hover {
+  color: var(--ss-text-primary) !important;
+}
+html.light .text-\[\#94A3B8\] {
+  color: var(--ss-text-secondary) !important;
+}
+html.light .bg-\[\#7049F5\] {
+  background-image: var(--ss-gradient-primary) !important;
+  box-shadow: var(--ss-shadow-card);
+}
+html.light header,
+html.light nav {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  border-color: var(--ss-border) !important;
+}
+html.light .leaflet-popup-content-wrapper,
+html.light .leaflet-popup-tip {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* ============================================================
+   6 PREMIUM LIGHT MODE BACKGROUND TEMPLATES
+   ============================================================ */
+
+/* 1. Aurora Light (Default) */
+html.light[data-light-template="aurora"] body,
+html.light[data-light-template="aurora"] .bg-\[\#090D18\] {
+  background-color: #F8FAFC !important;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(57, 139, 255, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 85% 5%, rgba(112, 73, 245, 0.13), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 50% 95%, rgba(6, 182, 212, 0.11), transparent 60%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 2. Glassmorphism */
+html.light[data-light-template="glassmorphism"] body,
+html.light[data-light-template="glassmorphism"] .bg-\[\#090D18\] {
+  background-color: #EFF6FF !important;
+  background-image:
+    linear-gradient(135deg, #F8FAFC 0%, #E0F2FE 48%, #EDE9FE 100%) !important;
+  background-attachment: fixed !important;
+}
+html.light[data-light-template="glassmorphism"] .bg-\[\#171E30\],
+html.light[data-light-template="glassmorphism"] .bg-\[\#111827\] {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+/* 3. Mesh Gradient */
+html.light[data-light-template="mesh"] body,
+html.light[data-light-template="mesh"] .bg-\[\#090D18\] {
+  background-color: #FFFFFF !important;
+  background-image:
+    radial-gradient(at 10% 15%, rgba(147, 197, 253, 0.34) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(196, 181, 253, 0.34) 0px, transparent 52%),
+    radial-gradient(at 82% 85%, rgba(244, 114, 182, 0.22) 0px, transparent 52%),
+    radial-gradient(at 18% 85%, rgba(165, 243, 252, 0.26) 0px, transparent 50%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 4. Minimal Clean */
+html.light[data-light-template="minimal"] body,
+html.light[data-light-template="minimal"] .bg-\[\#090D18\] {
+  background-color: #F8FAFC !important;
+  background-image: none !important;
+}
+html.light[data-light-template="minimal"] .bg-\[\#171E30\] {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+/* 5. Soft Animated */
+@keyframes hacksphere-orb-drift {
+  0% {
+    background-position: 0% 0%, 100% 15%, 50% 100%;
+  }
+  50% {
+    background-position: 35% 20%, 65% 40%, 30% 75%;
+  }
+  100% {
+    background-position: 0% 0%, 100% 15%, 50% 100%;
+  }
+}
+html.light[data-light-template="animated"] body,
+html.light[data-light-template="animated"] .bg-\[\#090D18\] {
+  background-color: #F8FAFC !important;
+  background-image:
+    radial-gradient(circle 420px at 20% 20%, rgba(112, 73, 245, 0.14), transparent 70%),
+    radial-gradient(circle 460px at 80% 25%, rgba(57, 139, 255, 0.14), transparent 70%),
+    radial-gradient(circle 380px at 50% 85%, rgba(16, 185, 129, 0.10), transparent 70%) !important;
+  background-size: 140% 140%;
+  animation: hacksphere-orb-drift 18s ease-in-out infinite;
+  background-attachment: fixed !important;
+}
+
+/* 6. Geometric Tech */
+html.light[data-light-template="geometric"] body,
+html.light[data-light-template="geometric"] .bg-\[\#090D18\] {
+  background-color: #FFFFFF !important;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(112, 73, 245, 0.10) 0%, transparent 32%),
+    radial-gradient(circle at 12% 85%, rgba(57, 139, 255, 0.10) 0%, transparent 32%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px !important;
+  background-attachment: fixed !important;
+}
+
+.leaflet-container {
+  z-index: 10;
+  background-color: #111827;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.leaflet-tile-pane.hs-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: #171e30 !important;
+  color: #f8fafc !important;
+  border: 1px solid #293047;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(9, 13, 24, 0.8) !important;
+  color: #94a3b8 !important;
+}
+
+.leaflet-control-attribution a {
+  color: #398bff !important;
+}
+
+.card-optimize {
+  content-visibility: auto;
+  contain-intrinsic-size: 360px;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modalEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bookmarkPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  75% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-bookmark-pop {
+  animation: bookmarkPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bookmarkUnpop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.8);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-bookmark-unpop {
+  animation: bookmarkUnpop 0.24s ease-out;
+}
+
+@keyframes heroGlowDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.animate-hero-glow {
+  animation: heroGlowDrift 14s ease-in-out infinite;
+}
+
+@keyframes floatParticle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(8px, -14px, 0);
+    opacity: 0.75;
+  }
+}
+
+.animate-float-particle {
+  animation: floatParticle 9s ease-in-out infinite;
+}
+
+@keyframes chartBarGrow {
+  from {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+.animate-bar-grow {
+  animation: chartBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect accessibility reduced-motion preference globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

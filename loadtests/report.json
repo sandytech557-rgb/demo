@@ -1,0 +1,330 @@
+{
+  "generatedAt": "2026-12-16T18:33:42.821Z",
+  "results": [
+    {
+      "vus": 50,
+      "duration": "15s",
+      "totalRequests": 17361,
+      "throughputRps": 1140.71,
+      "errorRatePercent": 0,
+      "httpReqDurationMs": {
+        "avg": 3.78,
+        "p90": 2.59,
+        "p95": 4.46,
+        "max": 604.46
+      },
+      "endpointsAvgMs": {
+        "login": 222.89,
+        "featured": 0.88,
+        "search": 0.85,
+        "nearby": 0.72,
+        "save": 1.63
+      },
+      "workerMetricsSnapshot": {
+        "pid": 7002,
+        "uptimeSeconds": 16,
+        "cpu": {
+          "cores": 10,
+          "loadAvg1m": 5.84,
+          "processCpuPercent": 1.9
+        },
+        "memoryMB": {
+          "rss": 166.1,
+          "heapUsed": 34.8,
+          "heapTotal": 88.6
+        },
+        "database": {
+          "state": "connected",
+          "host": "127.0.0.1",
+          "name": "test"
+        },
+        "api": {
+          "totalRequests": 2104,
+          "totalErrors": 0,
+          "errorRatePercent": 0,
+          "statusBuckets": {
+            "2xx": 2104,
+            "3xx": 0,
+            "4xx": 0,
+            "5xx": 0
+          },
+          "latencyMs": {
+            "samples": 2000,
+            "avg": 1.67,
+            "p50": 0.32,
+            "p95": 2.09,
+            "p99": 18.91
+          }
+        },
+        "cache": {
+          "entries": 33,
+          "maxEntries": 800,
+          "hits": 2867,
+          "misses": 45,
+          "hitRatePercent": 98.5,
+          "invalidations": 0
+        }
+      }
+    },
+    {
+      "vus": 100,
+      "duration": "15s",
+      "totalRequests": 33721,
+      "throughputRps": 2218.52,
+      "errorRatePercent": 0,
+      "httpReqDurationMs": {
+        "avg": 5.13,
+        "p90": 1.36,
+        "p95": 2.54,
+        "max": 732.43
+      },
+      "endpointsAvgMs": {
+        "login": 359.46,
+        "featured": 0.55,
+        "search": 0.58,
+        "nearby": 0.47,
+        "save": 1.42
+      },
+      "workerMetricsSnapshot": {
+        "pid": 7000,
+        "uptimeSeconds": 32,
+        "cpu": {
+          "cores": 10,
+          "loadAvg1m": 5.31,
+          "processCpuPercent": 2.2
+        },
+        "memoryMB": {
+          "rss": 165.5,
+          "heapUsed": 42.3,
+          "heapTotal": 88.6
+        },
+        "database": {
+          "state": "connected",
+          "host": "127.0.0.1",
+          "name": "test"
+        },
+        "api": {
+          "totalRequests": 5494,
+          "totalErrors": 0,
+          "errorRatePercent": 0,
+          "statusBuckets": {
+            "2xx": 5494,
+            "3xx": 0,
+            "4xx": 0,
+            "5xx": 0
+          },
+          "latencyMs": {
+            "samples": 2000,
+            "avg": 1.93,
+            "p50": 0.24,
+            "p95": 1.14,
+            "p99": 51.69
+          }
+        },
+        "cache": {
+          "entries": 42,
+          "maxEntries": 800,
+          "hits": 7553,
+          "misses": 49,
+          "hitRatePercent": 99.4,
+          "invalidations": 0
+        }
+      }
+    },
+    {
+      "vus": 250,
+      "duration": "15s",
+      "totalRequests": 70278,
+      "throughputRps": 4604.88,
+      "errorRatePercent": 0,
+      "httpReqDurationMs": {
+        "avg": 14.11,
+        "p90": 1.9,
+        "p95": 3.21,
+        "max": 1844.16
+      },
+      "endpointsAvgMs": {
+        "login": 1146.65,
+        "featured": 0.58,
+        "search": 0.6,
+        "nearby": 0.52,
+        "save": 1.77
+      },
+      "workerMetricsSnapshot": {
+        "pid": 7000,
+        "uptimeSeconds": 47,
+        "cpu": {
+          "cores": 10,
+          "loadAvg1m": 4.5,
+          "processCpuPercent": 5.9
+        },
+        "memoryMB": {
+          "rss": 182.2,
+          "heapUsed": 38.4,
+          "heapTotal": 94.1
+        },
+        "database": {
+          "state": "connected",
+          "host": "127.0.0.1",
+          "name": "test"
+        },
+        "api": {
+          "totalRequests": 14945,
+          "totalErrors": 0,
+          "errorRatePercent": 0,
+          "statusBuckets": {
+            "2xx": 14945,
+            "3xx": 0,
+            "4xx": 0,
+            "5xx": 0
+          },
+          "latencyMs": {
+            "samples": 2000,
+            "avg": 0.42,
+            "p50": 0.18,
+            "p95": 1.32,
+            "p99": 2.63
+          }
+        },
+        "cache": {
+          "entries": 60,
+          "maxEntries": 800,
+          "hits": 20598,
+          "misses": 87,
+          "hitRatePercent": 99.6,
+          "invalidations": 0
+        }
+      }
+    },
+    {
+      "vus": 500,
+      "duration": "15s",
+      "totalRequests": 100378,
+      "throughputRps": 2230.32,
+      "errorRatePercent": 0.01,
+      "httpReqDurationMs": {
+        "avg": 36.22,
+        "p90": 4.85,
+        "p95": 10.54,
+        "max": 3739.84
+      },
+      "endpointsAvgMs": {
+        "login": 2946.13,
+        "featured": 1.98,
+        "search": 1.28,
+        "nearby": 1.29,
+        "save": 3.54
+      },
+      "workerMetricsSnapshot": {
+        "pid": 7005,
+        "uptimeSeconds": 93,
+        "cpu": {
+          "cores": 10,
+          "loadAvg1m": 6.26,
+          "processCpuPercent": 3.4
+        },
+        "memoryMB": {
+          "rss": 126.8,
+          "heapUsed": 28.7,
+          "heapTotal": 32.9
+        },
+        "database": {
+          "state": "connected",
+          "host": "127.0.0.1",
+          "name": "test"
+        },
+        "api": {
+          "totalRequests": 27745,
+          "totalErrors": 0,
+          "errorRatePercent": 0,
+          "statusBuckets": {
+            "2xx": 27745,
+            "3xx": 0,
+            "4xx": 0,
+            "5xx": 0
+          },
+          "latencyMs": {
+            "samples": 2000,
+            "avg": 28.28,
+            "p50": 0.25,
+            "p95": 3.62,
+            "p99": 1173.85
+          }
+        },
+        "cache": {
+          "entries": 73,
+          "maxEntries": 800,
+          "hits": 38202,
+          "misses": 152,
+          "hitRatePercent": 99.6,
+          "invalidations": 0
+        }
+      }
+    },
+    {
+      "vus": 1000,
+      "duration": "15s",
+      "totalRequests": 82243,
+      "throughputRps": 1827.04,
+      "errorRatePercent": 0.04,
+      "httpReqDurationMs": {
+        "avg": 97.9,
+        "p90": 37.98,
+        "p95": 67.41,
+        "max": 5608.06
+      },
+      "endpointsAvgMs": {
+        "login": 4712.26,
+        "featured": 6.11,
+        "search": 5.04,
+        "nearby": 4.81,
+        "save": 21.34
+      },
+      "workerMetricsSnapshot": {
+        "pid": 7003,
+        "uptimeSeconds": 138,
+        "cpu": {
+          "cores": 10,
+          "loadAvg1m": 6.74,
+          "processCpuPercent": 2.3
+        },
+        "memoryMB": {
+          "rss": 132.4,
+          "heapUsed": 32.6,
+          "heapTotal": 36.1
+        },
+        "database": {
+          "state": "connected",
+          "host": "127.0.0.1",
+          "name": "test"
+        },
+        "api": {
+          "totalRequests": 28940,
+          "totalErrors": 0,
+          "errorRatePercent": 0,
+          "statusBuckets": {
+            "2xx": 28940,
+            "3xx": 0,
+            "4xx": 0,
+            "5xx": 0
+          },
+          "latencyMs": {
+            "samples": 2000,
+            "avg": 5.18,
+            "p50": 0.24,
+            "p95": 10.28,
+            "p99": 100.88
+          }
+        },
+        "cache": {
+          "entries": 73,
+          "maxEntries": 800,
+          "hits": 39889,
+          "misses": 167,
+          "hitRatePercent": 99.6,
+          "invalidations": 0
+        }
+      }
+    }
+  ]
+}

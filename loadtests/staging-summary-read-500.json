@@ -1,0 +1,223 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "home 200": {
+                "path": "::home 200",
+                "id": "d5a546618676c7c5737c4af152946908",
+                "passes": 14059,
+                "fails": 0,
+                "name": "home 200"
+            },
+            "featured 200": {
+                "name": "featured 200",
+                "path": "::featured 200",
+                "id": "7b6552572b9053d8b9ff882e60be30ef",
+                "passes": 14059,
+                "fails": 0
+            },
+            "nearby 200": {
+                "name": "nearby 200",
+                "path": "::nearby 200",
+                "id": "770b11638e14c7f75796463296d6c797",
+                "passes": 14059,
+                "fails": 0
+            },
+            "search 200": {
+                "fails": 0,
+                "name": "search 200",
+                "path": "::search 200",
+                "id": "f1430541508c538fdf29bbd85cfe5de5",
+                "passes": 14059
+            },
+            "detail 200": {
+                "fails": 0,
+                "name": "detail 200",
+                "path": "::detail 200",
+                "id": "981c52cabeb9f59acfcea75637140716",
+                "passes": 14059
+            }
+        }
+    },
+    "metrics": {
+        "http_req_waiting": {
+            "max": 13.352,
+            "p(90)": 0.445,
+            "p(95)": 0.557,
+            "p(99)": 1.073,
+            "avg": 0.2826368356663237,
+            "min": 0.078,
+            "med": 0.239
+        },
+        "checks": {
+            "passes": 70295,
+            "fails": 0,
+            "value": 1
+        },
+        "featured_duration": {
+            "p(95)": 0.536,
+            "p(99)": 0.7954199999999999,
+            "avg": 0.3008972188633619,
+            "min": 0.144,
+            "med": 0.263,
+            "max": 4.945,
+            "p(90)": 0.449
+        },
+        "nearby_duration": {
+            "max": 9.192,
+            "p(90)": 0.353,
+            "p(95)": 0.454,
+            "p(99)": 0.7444199999999999,
+            "avg": 0.23847549612347907,
+            "min": 0.086,
+            "med": 0.208
+        },
+        "iteration_duration": {
+            "p(95)": 675.605425,
+            "p(99)": 695.93240578,
+            "avg": 453.5309511518608,
+            "min": 201.303375,
+            "med": 454.130166,
+            "max": 703.8565,
+            "p(90)": 652.5370829999999
+        },
+        "http_req_duration": {
+            "min": 0.086,
+            "med": 0.255,
+            "max": 13.487,
+            "p(90)": 0.47050000000000153,
+            "p(95)": 0.587,
+            "p(99)": 1.1020499999999995,
+            "avg": 0.30032094287014843
+        },
+        "vus_max": {
+            "value": 500,
+            "min": 500,
+            "max": 500
+        },
+        "http_req_blocked": {
+            "avg": 0.0019635683395947735,
+            "min": 0,
+            "med": 0.001,
+            "max": 1.868,
+            "p(90)": 0.002,
+            "p(95)": 0.002,
+            "p(99)": 0.009
+        },
+        "vus": {
+            "value": 74,
+            "min": 74,
+            "max": 500
+        },
+        "http_req_connecting": {
+            "min": 0,
+            "med": 0,
+            "max": 0.491,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "avg": 0.0009452458176852162
+        },
+        "http_req_receiving": {
+            "med": 0.012,
+            "max": 0.753,
+            "p(90)": 0.026,
+            "p(95)": 0.032,
+            "p(99)": 0.051,
+            "avg": 0.015110091612606614,
+            "min": 0.005
+        },
+        "http_req_sending": {
+            "med": 0.002,
+            "max": 0.227,
+            "p(90)": 0.004,
+            "p(95)": 0.006,
+            "p(99)": 0.013,
+            "avg": 0.0025740155912151665,
+            "min": 0
+        },
+        "search_duration": {
+            "med": 0.288,
+            "max": 7.538,
+            "p(90)": 0.464,
+            "p(95)": 0.587,
+            "p(99)": 0.9286799999999995,
+            "avg": 0.32819994309694833,
+            "min": 0.153
+        },
+        "http_reqs": {
+            "count": 70296,
+            "rate": 4525.466856150527
+        },
+        "iterations": {
+            "count": 14059,
+            "rate": 905.0804957696065
+        },
+        "home_duration": {
+            "min": 0.139,
+            "med": 0.351,
+            "max": 13.487,
+            "p(90)": 0.643,
+            "p(95)": 0.854,
+            "p(99)": 1.73742,
+            "avg": 0.43536624226474024
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 0.30032094287014843,
+            "min": 0.086,
+            "med": 0.255,
+            "max": 13.487,
+            "p(90)": 0.47050000000000153,
+            "p(95)": 0.587,
+            "p(99)": 1.1020499999999995
+        },
+        "http_req_tls_handshaking": {
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "data_received": {
+            "rate": 61035218.762121044,
+            "count": 948085993
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 70296,
+            "value": 0
+        },
+        "detail_duration": {
+            "min": 0.095,
+            "med": 0.163,
+            "max": 4.037,
+            "p(90)": 0.301,
+            "p(95)": 0.38,
+            "p(99)": 0.7539399999999992,
+            "avg": 0.1983003769827147
+        },
+        "data_sent": {
+            "count": 10234700,
+            "rate": 658882.3778400449
+        }
+    },
+    "setup_data": {
+        "slugs": [
+            "codegeist-2026-build-with-context-ship-with-confidence",
+            "build-with-ai-pico-space-program",
+            "aws-partnerships-re-imagined-agents-and-automations-hackathon",
+            "twilio-voice-ai-hackathon",
+            "cloud9-x-jetbrains-sky-s-the-limit-hackathon-2026",
+            "zyrelyx-global-ai-hackathon",
+            "innerve-11-0",
+            "ethchiangmai-longevity-hackathon-2026",
+            "open-agentic-web-challenge",
+            "syntax-hacks-2026"
+        ]
+    }
+}

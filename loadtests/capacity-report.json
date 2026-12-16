@@ -1,0 +1,337 @@
+{
+  "generatedAt": "2026-12-16T18:38:52.727Z",
+  "readResults": [
+    {
+      "mode": "read",
+      "vus": 100,
+      "elapsedSeconds": 15.5,
+      "totalRequests": 24896,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 1646.82,
+      "avgResponseMs": 0.57,
+      "p95ResponseMs": 1.49,
+      "maxResponseMs": 12.39,
+      "dbOpsPerSec": 26.38,
+      "dbOpDelta": {
+        "query": 311,
+        "insert": 0,
+        "update": 16,
+        "delete": 0,
+        "command": 83,
+        "total": 410
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 5.4,
+        "aggregateRssMB": 1761,
+        "loadAvg1m": 3.31
+      },
+      "endpointsAvgMs": {
+        "home": 0.89,
+        "featured": 0.55,
+        "nearby": 0.45,
+        "search": 0.61,
+        "detail": 0.37
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 500,
+      "elapsedSeconds": 15.6,
+      "totalRequests": 125091,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 8235.53,
+      "avgResponseMs": 0.38,
+      "p95ResponseMs": 0.91,
+      "maxResponseMs": 17.34,
+      "dbOpsPerSec": 7.88,
+      "dbOpDelta": {
+        "query": 13,
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "command": 110,
+        "total": 123
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 5.9,
+        "aggregateRssMB": 1921.2,
+        "loadAvg1m": 3.61
+      },
+      "endpointsAvgMs": {
+        "home": 0.66,
+        "featured": 0.34,
+        "nearby": 0.28,
+        "search": 0.39,
+        "detail": 0.22
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 1000,
+      "elapsedSeconds": 15.8,
+      "totalRequests": 250071,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 16448.73,
+      "avgResponseMs": 0.43,
+      "p95ResponseMs": 1.29,
+      "maxResponseMs": 32.6,
+      "dbOpsPerSec": 5.51,
+      "dbOpDelta": {
+        "query": 46,
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "command": 41,
+        "total": 87
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 5.2,
+        "aggregateRssMB": 2178.3,
+        "loadAvg1m": 4.22
+      },
+      "endpointsAvgMs": {
+        "home": 0.88,
+        "featured": 0.35,
+        "nearby": 0.3,
+        "search": 0.39,
+        "detail": 0.25
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 2500,
+      "elapsedSeconds": 15.8,
+      "totalRequests": 423236,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 27760.22,
+      "avgResponseMs": 24.45,
+      "p95ResponseMs": 86.22,
+      "maxResponseMs": 408.93,
+      "dbOpsPerSec": 26.64,
+      "dbOpDelta": {
+        "query": 285,
+        "insert": 0,
+        "update": 16,
+        "delete": 0,
+        "command": 119,
+        "total": 420
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 9.6,
+        "aggregateRssMB": 2214.5,
+        "loadAvg1m": 9.44
+      },
+      "endpointsAvgMs": {
+        "home": 57.95,
+        "featured": 18.53,
+        "nearby": 14.57,
+        "search": 16.06,
+        "detail": 15.14
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 5000,
+      "elapsedSeconds": 15.9,
+      "totalRequests": 426201,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 27941.38,
+      "avgResponseMs": 96.89,
+      "p95ResponseMs": 255.46,
+      "maxResponseMs": 8241.84,
+      "dbOpsPerSec": 1.83,
+      "dbOpDelta": {
+        "query": 6,
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "command": 23,
+        "total": 29
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 29.4,
+        "aggregateRssMB": 2416,
+        "loadAvg1m": 11.69
+      },
+      "endpointsAvgMs": {
+        "home": 264.99,
+        "featured": 59.86,
+        "nearby": 52.57,
+        "search": 54.92,
+        "detail": 52.11
+      }
+    }
+  ],
+  "writeResults": [
+    {
+      "mode": "write",
+      "vus": 100,
+      "elapsedSeconds": 15.7,
+      "totalRequests": 10309,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 679.24,
+      "avgResponseMs": 3.81,
+      "p95ResponseMs": 53.53,
+      "maxResponseMs": 101.11,
+      "dbOpsPerSec": 677.83,
+      "dbOpDelta": {
+        "query": 753,
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "command": 9870,
+        "total": 10623
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 12.1,
+        "aggregateRssMB": 1658.7,
+        "loadAvg1m": 9.98
+      },
+      "endpointsAvgMs": {
+        "login": 58.19,
+        "save": 0.95,
+        "registration": 0.72
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 500,
+      "elapsedSeconds": 18.4,
+      "totalRequests": 26023,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 1450.1,
+      "avgResponseMs": 124.89,
+      "p95ResponseMs": 176.09,
+      "maxResponseMs": 4659.6,
+      "dbOpsPerSec": 1436.04,
+      "dbOpDelta": {
+        "query": 1743,
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "command": 24673,
+        "total": 26416
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 1.2,
+        "aggregateRssMB": 1990.3,
+        "loadAvg1m": 21.32
+      },
+      "endpointsAvgMs": {
+        "login": 2108.12,
+        "save": 6.4,
+        "registration": 8.64
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 1000,
+      "elapsedSeconds": 18.3,
+      "totalRequests": 22445,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 1251.3,
+      "avgResponseMs": 381.01,
+      "p95ResponseMs": 5260.84,
+      "maxResponseMs": 8045.64,
+      "dbOpsPerSec": 1291.33,
+      "dbOpDelta": {
+        "query": 2402,
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "command": 21237,
+        "total": 23639
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 130.2,
+        "aggregateRssMB": 2109.4,
+        "loadAvg1m": 23.51
+      },
+      "endpointsAvgMs": {
+        "login": 6077.95,
+        "save": 22.38,
+        "registration": 22.53
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 2500,
+      "elapsedSeconds": 18.4,
+      "totalRequests": 184,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 10.22,
+      "avgResponseMs": 5089.48,
+      "p95ResponseMs": 17003.77,
+      "maxResponseMs": 17291.64,
+      "dbOpsPerSec": 149.79,
+      "dbOpDelta": {
+        "query": 2610,
+        "insert": 0,
+        "update": 2,
+        "delete": 0,
+        "command": 148,
+        "total": 2760
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 831.6,
+        "aggregateRssMB": 1821.1,
+        "loadAvg1m": 26.49
+      },
+      "endpointsAvgMs": {
+        "login": 16679.4,
+        "save": 25.81,
+        "registration": 12.15
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 5000,
+      "elapsedSeconds": 18.9,
+      "totalRequests": 1,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "requestsPerSecond": 0.06,
+      "avgResponseMs": 6.2,
+      "p95ResponseMs": 6.2,
+      "maxResponseMs": 6.2,
+      "dbOpsPerSec": 268.03,
+      "dbOpDelta": {
+        "query": 5005,
+        "insert": 0,
+        "update": 6,
+        "delete": 0,
+        "command": 59,
+        "total": 5070
+      },
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 967,
+        "aggregateRssMB": 1961.3,
+        "loadAvg1m": 33.59
+      },
+      "endpointsAvgMs": {
+        "login": 0,
+        "save": 0,
+        "registration": 0
+      }
+    }
+  ]
+}

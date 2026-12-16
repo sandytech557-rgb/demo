@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables (keep secrets private)
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+client/.env
+client/.env.*
+
+# Build & local data artifacts
+client/dist/
+server/data/
+test-results/
+*.log
+npm-debug.log*
+.DS_Store

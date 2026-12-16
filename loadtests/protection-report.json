@@ -1,0 +1,96 @@
+{
+  "bruteForceTest": {
+    "statuses": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ],
+    "lockedAt6th": true
+  },
+  "simultaneousRegistrations": {
+    "requestsSent": 600,
+    "failedRate": 0,
+    "avgMs": 26.83,
+    "p95Ms": 80.92,
+    "exactDbRowsCreated": 1
+  },
+  "trafficSpike": {
+    "totalRequests": 295797,
+    "requestsPerSec": 19586.49,
+    "failedRatePercent": 0,
+    "avgMs": 44.5,
+    "p95Ms": 115.03,
+    "healthStatusAfterSpike": "ok",
+    "metricsSnapshot": {
+      "pid": 7430,
+      "uptimeSeconds": 17,
+      "cpu": {
+        "cores": 10,
+        "loadAvg1m": 5.36,
+        "processCpuPercent": 5.4,
+        "eventLoopLagMs": {
+          "mean": 27.58,
+          "p99": 120.59,
+          "max": 150.34
+        }
+      },
+      "memoryMB": {
+        "rss": 193.7,
+        "heapUsed": 54.6,
+        "heapTotal": 119.9
+      },
+      "database": {
+        "state": "connected",
+        "host": "127.0.0.1",
+        "name": "test",
+        "connections": {
+          "current": 141,
+          "available": 838719
+        },
+        "opcounters": {
+          "insert": 1,
+          "query": 648,
+          "update": 17,
+          "delete": 1,
+          "command": 484
+        }
+      },
+      "api": {
+        "activeInFlight": 0,
+        "totalRequests": 36815,
+        "totalErrors": 0,
+        "failedRegistrations": 0,
+        "errorRatePercent": 0,
+        "statusBuckets": {
+          "2xx": 36812,
+          "3xx": 0,
+          "4xx": 3,
+          "5xx": 0
+        },
+        "trackedErrors": {
+          "http429": 1,
+          "http500": 0,
+          "http503": 0
+        },
+        "latencyMs": {
+          "samples": 2000,
+          "avg": 0.15,
+          "p50": 0.12,
+          "p95": 0.26,
+          "p99": 0.33
+        }
+      },
+      "cache": {
+        "entries": 3,
+        "maxEntries": 800,
+        "hits": 36943,
+        "misses": 6,
+        "hitRatePercent": 100,
+        "invalidations": 0
+      }
+    }
+  }
+}

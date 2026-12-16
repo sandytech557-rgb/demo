@@ -1,0 +1,301 @@
+{
+  "generatedAt": "2026-12-16T19:01:08.161Z",
+  "simRegResult": {
+    "requestsSent": 600,
+    "created201Count": 1,
+    "duplicate409Count": 531,
+    "failedRatePercent": 11.33,
+    "avgMs": 334.81,
+    "p95Ms": 94.75,
+    "exactDbRowsCreated": 1
+  },
+  "readResults": [
+    {
+      "mode": "read",
+      "vus": 100,
+      "totalRequests": 14226,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 923.66,
+      "avgResponseMs": 0.44,
+      "p95ResponseMs": 0.76,
+      "p99ResponseMs": 1.85,
+      "maxResponseMs": 15.79,
+      "dbOpsPerSec": 23.5,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 2.4,
+        "aggregateRssMB": 1758.2,
+        "loadAvg1m": 1.79
+      },
+      "endpointsAvgMs": {
+        "home": 0.58,
+        "featured": 0.44,
+        "nearby": 0.35,
+        "search": 0.49,
+        "detail": 0.33
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 500,
+      "totalRequests": 70296,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 4525.47,
+      "avgResponseMs": 0.3,
+      "p95ResponseMs": 0.59,
+      "p99ResponseMs": 1.1,
+      "maxResponseMs": 13.49,
+      "dbOpsPerSec": 8.26,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 1.4,
+        "aggregateRssMB": 1890.7,
+        "loadAvg1m": 2.76
+      },
+      "endpointsAvgMs": {
+        "home": 0.44,
+        "featured": 0.3,
+        "nearby": 0.24,
+        "search": 0.33,
+        "detail": 0.2
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 1000,
+      "totalRequests": 140571,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 9046.69,
+      "avgResponseMs": 0.38,
+      "p95ResponseMs": 0.8,
+      "p99ResponseMs": 3.43,
+      "maxResponseMs": 44.33,
+      "dbOpsPerSec": 8.28,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 2.7,
+        "aggregateRssMB": 1917.7,
+        "loadAvg1m": 2.92
+      },
+      "endpointsAvgMs": {
+        "home": 0.67,
+        "featured": 0.34,
+        "nearby": 0.29,
+        "search": 0.37,
+        "detail": 0.24
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 2500,
+      "totalRequests": 328026,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 20954.37,
+      "avgResponseMs": 6.95,
+      "p95ResponseMs": 29.22,
+      "p99ResponseMs": 50.28,
+      "maxResponseMs": 133.78,
+      "dbOpsPerSec": 22.76,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 2.5,
+        "aggregateRssMB": 2178.5,
+        "loadAvg1m": 5.92
+      },
+      "endpointsAvgMs": {
+        "home": 17.63,
+        "featured": 5.13,
+        "nearby": 4.06,
+        "search": 4.12,
+        "detail": 3.82
+      }
+    },
+    {
+      "mode": "read",
+      "vus": 5000,
+      "totalRequests": 342646,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 21937.91,
+      "avgResponseMs": 96.44,
+      "p95ResponseMs": 284.5,
+      "p99ResponseMs": 442.68,
+      "maxResponseMs": 9612.42,
+      "dbOpsPerSec": 5.12,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 23.1,
+        "aggregateRssMB": 2235.3,
+        "loadAvg1m": 7.43
+      },
+      "endpointsAvgMs": {
+        "home": 290.9,
+        "featured": 58.69,
+        "nearby": 42.64,
+        "search": 45.49,
+        "detail": 44.48
+      }
+    }
+  ],
+  "writeResults": [
+    {
+      "mode": "write",
+      "vus": 100,
+      "totalRequests": 7212,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 471.64,
+      "avgResponseMs": 3.23,
+      "p95ResponseMs": 1.94,
+      "p99ResponseMs": 57.23,
+      "maxResponseMs": 75.8,
+      "dbOpsPerSec": 516.79,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 5.7,
+        "aggregateRssMB": 1655.8,
+        "loadAvg1m": 6.31
+      },
+      "endpointsAvgMs": {
+        "login": 56.03,
+        "signup": 57.71,
+        "save": 0.89,
+        "registration": 0.71
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 500,
+      "totalRequests": 24371,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "http429": 0,
+      "http500": 0,
+      "http503": 0,
+      "requestsPerSecond": 1561.97,
+      "avgResponseMs": 89.22,
+      "p95ResponseMs": 64.2,
+      "p99ResponseMs": 2745.92,
+      "maxResponseMs": 3912.62,
+      "dbOpsPerSec": 1686.91,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 15.3,
+        "aggregateRssMB": 1985.7,
+        "loadAvg1m": 18.43
+      },
+      "endpointsAvgMs": {
+        "login": 1693.51,
+        "signup": 2125.69,
+        "save": 4.21,
+        "registration": 4.95
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 1000,
+      "totalRequests": 26870,
+      "failedRequests": 12,
+      "errorRatePercent": 0.04,
+      "http429": 0,
+      "http500": 0,
+      "http503": 12,
+      "requestsPerSecond": 1492.21,
+      "avgResponseMs": 242.88,
+      "p95ResponseMs": 124.22,
+      "p99ResponseMs": 6694.83,
+      "maxResponseMs": 12004.28,
+      "dbOpsPerSec": 1705.23,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 895.6,
+        "aggregateRssMB": 2057.3,
+        "loadAvg1m": 27.27
+      },
+      "endpointsAvgMs": {
+        "login": 5655.34,
+        "signup": 6261.27,
+        "save": 15.15,
+        "registration": 12.92
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 2500,
+      "totalRequests": 2501,
+      "failedRequests": 2500,
+      "errorRatePercent": 99.96,
+      "http429": 0,
+      "http500": 0,
+      "http503": 2500,
+      "requestsPerSecond": 138.72,
+      "avgResponseMs": 11996.37,
+      "p95ResponseMs": 12002.38,
+      "p99ResponseMs": 12007.76,
+      "maxResponseMs": 12023.26,
+      "dbOpsPerSec": 435.72,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 897.6,
+        "aggregateRssMB": 1770,
+        "loadAvg1m": 37.97
+      },
+      "endpointsAvgMs": {
+        "login": 12001.16,
+        "signup": 12001.22,
+        "save": 0,
+        "registration": 0
+      }
+    },
+    {
+      "mode": "write",
+      "vus": 5000,
+      "totalRequests": 5001,
+      "failedRequests": 5000,
+      "errorRatePercent": 99.98,
+      "http429": 0,
+      "http500": 0,
+      "http503": 5000,
+      "requestsPerSecond": 277.15,
+      "avgResponseMs": 12006.63,
+      "p95ResponseMs": 12053.04,
+      "p99ResponseMs": 12109.81,
+      "maxResponseMs": 12164.85,
+      "dbOpsPerSec": 772.47,
+      "systemStats": {
+        "processCount": 16,
+        "aggregateCpuPercent": 937.9,
+        "aggregateRssMB": 1965,
+        "loadAvg1m": 45.79
+      },
+      "endpointsAvgMs": {
+        "login": 12009.01,
+        "signup": 12009.43,
+        "save": 0,
+        "registration": 0
+      }
+    }
+  ]
+}
