@@ -63,7 +63,7 @@ html.light {
   --ss-accent-indigo: #6366F1;
   --ss-accent-violet: #8B5CF6;
   --ss-accent-text: #4F46E5;
-  --ss-border: rgba(226, 232, 240, 0.9);
+  --ss-border: #CBD5E1;
   --ss-border-indigo: #C7D2FE;
   --ss-shadow-card: 0 10px 30px -10px rgba(99, 102, 241, 0.14);
   --ss-gradient-primary: linear-gradient(135deg, #6366F1, #8B5CF6);
@@ -93,6 +93,25 @@ html.light .hover\:bg-\[\#202A40\]:hover {
 }
 html.light .border-\[\#293047\] {
   border-color: var(--ss-border) !important;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+html.light .border-\[\#293047\]:hover {
+  border-color: #94A3B8 !important;
+}
+html.dark .border-\[\#293047\] {
+  border-color: #3B4666 !important;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+html.dark .border-\[\#293047\]:hover {
+  border-color: rgba(112, 73, 245, 0.65) !important;
+}
+.nav-link-white-hover {
+  transition: color 200ms ease, background-color 200ms ease;
+}
+.nav-link-white-hover:hover,
+.nav-link-white-hover[data-active="true"] {
+  color: #FFFFFF !important;
+  background-color: #6366F1 !important;
 }
 html.light .text-\[\#F8FAFC\],
 html.light .hover\:text-\[\#F8FAFC\]:hover,

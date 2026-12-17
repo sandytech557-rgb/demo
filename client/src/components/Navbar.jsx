@@ -125,8 +125,9 @@ export default function Navbar() {
           <Link
             to="/"
             onClick={() => playSound('navClick')}
-            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-              location.pathname === '/' ? 'bg-[#171E30] text-[#F8FAFC]' : 'text-[#94A3B8] hover:bg-[#171E30] hover:text-[#F8FAFC]'
+            data-active={location.pathname === '/'}
+            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-medium ${
+              location.pathname === '/' ? 'text-white' : 'text-[#94A3B8]'
             }`}
           >
             Home
@@ -134,7 +135,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => handleSectionNav('featured')}
-            className="rounded-xl px-3.5 py-2 text-sm font-medium text-[#94A3B8] transition hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className="nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-medium text-[#94A3B8]"
           >
             Featured
           </button>
@@ -400,14 +401,15 @@ export default function Navbar() {
             <Link
               to="/"
               onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#F8FAFC] hover:bg-[#171E30]"
+              data-active={location.pathname === '/'}
+              className="nav-link-white-hover rounded-xl px-3 py-2.5 text-sm font-medium text-[#F8FAFC]"
             >
               Home
             </Link>
             <button
               type="button"
               onClick={() => handleSectionNav('featured')}
-              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#171E30] hover:text-[#F8FAFC]"
+              className="nav-link-white-hover rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8]"
             >
               Featured Hackathons
             </button>
