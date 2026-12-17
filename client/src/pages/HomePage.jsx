@@ -35,7 +35,7 @@ function AbstractTechVisual() {
             <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
           </div>
           <span className="rounded-md border border-[#293047] bg-[#171E30] px-2.5 py-0.5 font-mono text-[11px] text-[#94A3B8]">
-            hacksphere://cse-radar
+            hackysy://cse-radar
           </span>
         </div>
 

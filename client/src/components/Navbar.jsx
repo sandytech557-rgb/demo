@@ -159,7 +159,7 @@ export default function Navbar() {
             <Code2 className="h-5 w-5 text-white" />
           </span>
           <span>
-            Hack<span className="text-[#398BFF]">Sphere</span>
+            HACK<span className="text-[#398BFF]">YSY</span>
           </span>
         </Link>
 

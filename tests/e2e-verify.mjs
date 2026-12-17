@@ -77,7 +77,7 @@ async function main() {
   try {
     // 1. Frontend & Security Headers
     const home = await api('/');
-    if (home.status !== 200 || !home.text.includes('HackSphere')) throw new Error('Frontend / failed');
+    if (home.status !== 200 || !home.text.includes('HACKYSY')) throw new Error('Frontend / failed');
     if (!home.headers.get('x-content-type-options')) throw new Error('Missing Helmet X-Content-Type-Options header');
     console.log('[PASS] Frontend SPA & Helmet headers');
 

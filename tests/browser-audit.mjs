@@ -631,7 +631,7 @@ async function main() {
     await page.goto(`${BASE_URL}/auth`, { waitUntil: 'networkidle' });
     await page.fill('input[placeholder="student@college.edu"]', 'admin@hacksphere.in');
     await page.fill('input[placeholder="Enter your password"]', 'Admin@HackSphere2026');
-    await page.getByRole('button', { name: /Login to HackSphere/i }).click();
+    await page.getByRole('button', { name: /Login to HACKYSY/i }).click();
     await page.waitForURL(`${BASE_URL}/admin`);
     await page.waitForTimeout(500);
     report.phase2_darkTheme.push(await inspectDarkThemeOnPage(page, 'Admin Dashboard (/admin)'));

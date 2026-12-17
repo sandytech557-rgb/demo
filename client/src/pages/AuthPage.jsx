@@ -201,7 +201,7 @@ export default function AuthPage() {
             <Code2 className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">
-            {mode === 'login' ? 'Sign In to HackSphere' : 'Create B.Tech Student Account'}
+            {mode === 'login' ? 'Sign In to HACKYSY' : 'Create B.Tech Student Account'}
           </h1>
           <p className="mt-1 text-sm text-[#94A3B8]">
             Save hackathons, track database-confirmed registrations, and discover nearby events.
@@ -280,7 +280,7 @@ export default function AuthPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] py-3 text-sm font-bold text-white shadow-lg shadow-[#7049F5]/20 transition hover:brightness-110 disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {submitting ? 'Signing In...' : 'Login to HackSphere'}
+                {submitting ? 'Signing In...' : 'Login to HACKYSY'}
               </button>
             </form>
           ) : (

@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        showToast('New hackathon added to HackSphere.', 'success');
+        showToast('New hackathon added to HACKYSY.', 'success');
       }
       setModalOpen(false);
       await loadData();
@@ -397,7 +397,7 @@ export default function AdminDashboardPage() {
             Protected Admin Console
           </span>
           <h1 className="mt-2 text-2xl font-extrabold text-[#F8FAFC] sm:text-3xl">
-            HackSphere Control Center
+            HACKYSY Control Center
           </h1>
         </div>
 

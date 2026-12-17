@@ -5,14 +5,14 @@ import { Code2, Github, Globe, Mail, ShieldCheck, X } from 'lucide-react';
 const MODAL_CONTENT = {
   privacy: {
     title: 'Privacy Policy',
-    body: 'HackSphere collects only the student profile details you voluntarily provide (name, college, B.Tech branch, year, city/state, and optional GitHub/LinkedIn links) to personalize hackathon recommendations and nearby discovery. Passwords are hashed using bcrypt, JWT tokens are never shared with third parties, and official event registrations occur directly on verified organizer platforms.',
+    body: 'HACKYSY collects only the student profile details you voluntarily provide (name, college, B.Tech branch, year, city/state, and optional GitHub/LinkedIn links) to personalize hackathon recommendations and nearby discovery. Passwords are hashed using bcrypt, JWT tokens are never shared with third parties, and official event registrations occur directly on verified organizer platforms.',
   },
   terms: {
     title: 'Terms & Conditions',
-    body: 'HackSphere aggregates verified hackathon announcements from Unstop, Devfolio, Devpost, HackerEarth, and verified organizer submissions. Always verify final event rules, prize payouts, and eligibility on the official organizer registration page before submitting.',
+    body: 'HACKYSY aggregates verified hackathon announcements from Unstop, Devfolio, Devpost, HackerEarth, and verified organizer submissions. Always verify final event rules, prize payouts, and eligibility on the official organizer registration page before submitting.',
   },
   contact: {
-    title: 'Contact HackSphere',
+    title: 'Contact HACKYSY',
     body: 'Have a college hackathon to verify or need assistance? Reach out to our B.Tech verification team at admin@hacksphere.in or use the Admin Console to submit verified events with original source URLs.',
   },
 };
@@ -29,7 +29,7 @@ export default function Footer() {
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#7049F5] to-[#398BFF]">
                 <Code2 className="h-4 w-4 text-white" />
               </span>
-              Hack<span className="text-[#398BFF]">Sphere</span>
+              HACK<span className="text-[#398BFF]">YSY</span>
             </div>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#94A3B8]">
               Built exclusively for B.Tech Computer Science, IT, AI/ML, Data Science, and Cyber Security students.
@@ -111,7 +111,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[#293047] pt-6 text-xs text-[#94A3B8] sm:flex-row">
-          <p>HackSphere · Dedicated Hackathon Discovery for B.Tech CS Engineers</p>
+          <p>HACKYSY · Dedicated Hackathon Discovery for B.Tech CS Engineers</p>
           <p>Verified live feeds from Unstop, Devfolio, Devpost &amp; HackerEarth.</p>
         </div>
       </div>

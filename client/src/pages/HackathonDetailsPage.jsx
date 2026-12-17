@@ -174,10 +174,10 @@ export default function HackathonDetailsPage() {
       if (reg) {
         setRegistration(reg);
         setTrackNotice('Confirmed in MongoDB and synced to My Registrations.');
-        showToast('Registration confirmed in HackSphere & opening official portal.', 'success');
+        showToast('Registration confirmed in HACKYSY & opening official portal.', 'success');
       }
     } catch (err) {
-      const msg = err.message || 'Could not record registration status in HackSphere.';
+      const msg = err.message || 'Could not record registration status in HACKYSY.';
       setActionError(msg);
       showToast(msg, 'error');
     } finally {

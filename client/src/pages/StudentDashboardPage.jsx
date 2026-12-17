@@ -289,7 +289,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
           <User className="mx-auto h-12 w-12 text-[#7049F5]" />
           <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">Student Workspace</h1>
           <p className="mt-2 text-sm text-[#94A3B8]">
-            Sign in with your HackSphere student account to access saved hackathons, database-confirmed registrations, deadline alerts, and profile settings.
+            Sign in with your HACKYSY student account to access saved hackathons, database-confirmed registrations, deadline alerts, and profile settings.
           </p>
           <Link
             to="/auth?next=/dashboard"
