@@ -673,7 +673,11 @@ async function main() {
     await deniedPage.locator('#nearby input[placeholder*="Pune"]').fill('Jaipur');
     await deniedPage.locator('#nearby input[placeholder*="411001"]').fill('302017');
     await deniedPage.locator('#nearby button[type="submit"]').click();
-    await deniedPage.waitForTimeout(600);
+    await deniedPage
+      .locator('#nearby')
+      .getByText('Jaipur Cloud & DevOps Hack')
+      .waitFor({ state: 'visible', timeout: 8000 })
+      .catch(() => {});
     const manualJaipurFound = await deniedPage.locator('#nearby').getByText('Jaipur Cloud & DevOps Hack').isVisible();
     await deniedPage.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-nearby-denied-manual-390.png') });
 

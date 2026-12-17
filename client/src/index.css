@@ -77,10 +77,15 @@ html.light .bg-\[\#090D18\] {
 html.light .bg-\[\#111827\] {
   background-color: var(--ss-bg-subtle) !important;
 }
-html.light .bg-\[\#171E30\] {
+html.light .bg-\[\#171E30\],
+html.light .from-\[\#171E30\] {
   background-color: var(--ss-bg-surface) !important;
+  background-image: none !important;
   border-color: var(--ss-border) !important;
   box-shadow: var(--ss-shadow-card);
+}
+html.light .from-\[\#090D18\]\/75 {
+  background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.72), rgba(241, 245, 249, 0.9), #f8fafc) !important;
 }
 html.light .bg-\[\#171E30\]\/95 {
   background-color: rgba(255, 255, 255, 0.92) !important;
