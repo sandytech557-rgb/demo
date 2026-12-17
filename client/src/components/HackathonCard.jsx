@@ -30,9 +30,11 @@ function HackathonCard({
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [bookmarkAnim, setBookmarkAnim] = useState('');
-  const bannerUrl = hackathon.coverImage || hackathon.organizerLogo || '';
+  const rawBannerUrl = hackathon.coverImage || hackathon.organizerLogo || '';
+  const highResUrl = rawBannerUrl.replace(/\/datas\/(?:medium|small)_square\.(png|jpe?g|webp)$/i, '/datas/large.$1');
+  const [bannerUrl, setBannerUrl] = useState(highResUrl);
   const [imgError, setImgError] = useState(false);
-  const [isSquareMedia, setIsSquareMedia] = useState(() => /square|logo|avatar|icon/i.test(bannerUrl));
+  const [isSquareMedia, setIsSquareMedia] = useState(() => /square|logo|avatar|icon/i.test(rawBannerUrl));
 
   const isSaved = savedIds.includes(hackathon._id);
   const statusBadge = getStatusBadge(hackathon.status);
@@ -87,11 +89,21 @@ function HackathonCard({
           : 'border-[#293047] shadow-md hover:border-[#7049F5]/65 hover:shadow-[0_12px_28px_rgba(112,73,245,0.16)]'
       }`}
     >
-      {/* Event Banner (consistent 16:9 ratio, uncropped square thumbnails & minimal fallback) */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#293047] bg-[#0F172A]">
+      {/* Event Banner (uniform full-width 16:9 container across all cards) */}
+      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#293047] bg-[#111827]">
         {bannerUrl && !imgError ? (
           isSquareMedia ? (
-            <div className="flex h-full w-full items-center justify-center bg-[#111827] px-6 pb-3 pt-10">
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#0F172A] p-2.5">
+              {/* Subtle color-matched ambient background filling the remaining 16:9 space */}
+              <img
+                src={bannerUrl}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-2xl saturate-150"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-[#0F172A]/40" />
               <img
                 src={bannerUrl}
                 alt={hackathon.title}
@@ -103,8 +115,11 @@ function HackathonCard({
                     setIsSquareMedia(false);
                   }
                 }}
-                onError={() => setImgError(true)}
-                className="max-h-full max-w-full rounded-lg object-contain transition duration-300 group-hover:scale-[1.02]"
+                onError={() => {
+                  if (bannerUrl !== rawBannerUrl && rawBannerUrl) setBannerUrl(rawBannerUrl);
+                  else setImgError(true);
+                }}
+                className="relative z-0 h-full w-full object-contain object-center drop-shadow-md transition duration-300 group-hover:scale-[1.03]"
               />
             </div>
           ) : (
@@ -119,14 +134,17 @@ function HackathonCard({
                   setIsSquareMedia(true);
                 }
               }}
-              onError={() => setImgError(true)}
+              onError={() => {
+                if (bannerUrl !== rawBannerUrl && rawBannerUrl) setBannerUrl(rawBannerUrl);
+                else setImgError(true);
+              }}
               className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.02]"
             />
           )
         ) : (
-          <div className="flex h-full w-full items-center justify-between bg-[#111827] px-5 pt-8">
+          <div className="flex h-full w-full items-center justify-center bg-[#111827] px-5 pt-6">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#293047] bg-[#171E30] text-[#7049F5]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#293047] bg-[#171E30] text-[#7049F5]">
                 <Code2 className="h-5 w-5" />
               </span>
               <div className="min-w-0">
@@ -140,7 +158,7 @@ function HackathonCard({
         )}
 
         {/* Top Badges Overlay */}
-        <div className="absolute left-3 right-3 top-3 flex items-start justify-between gap-2">
+        <div className="absolute left-3 right-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {hackathon.featured && (
               <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
