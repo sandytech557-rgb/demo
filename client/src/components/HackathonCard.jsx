@@ -243,7 +243,7 @@ function HackathonCard({
           </p>
 
           {/* Prize Pool Block */}
-          <div className="mt-4 flex min-h-[5.5rem] items-center rounded-xl border border-[#293047] bg-[#111827] p-3.5">
+          <div className="mt-4 flex min-h-[5.5rem] flex-col justify-center rounded-xl border border-[#293047] bg-[#111827] p-3.5">
             <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
@@ -274,7 +274,7 @@ function HackathonCard({
             </div>
 
             {variant === 'nearby' && averagePrizePoolInr > 0 && (
-              <div className="mt-2 flex items-center justify-between border-t border-[#293047] pt-2 text-[11px]">
+              <div className="mt-2.5 flex w-full items-center justify-between gap-2 border-t border-[#293047] pt-2 text-[11px]">
                 <span className="text-[#94A3B8]">Area average:</span>
                 <span className="font-bold text-[#398BFF]">{formatINR(averagePrizePoolInr)}</span>
               </div>
