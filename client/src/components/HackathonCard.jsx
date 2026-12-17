@@ -192,10 +192,10 @@ function HackathonCard({
 
           {/* Prize Pool Block */}
           <div className="mt-4 rounded-xl border border-[#293047] bg-[#111827] p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                  <Trophy className="h-3.5 w-3.5 text-amber-400" />
+                  <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                   Total Prize Pool
                 </span>
                 <p className={`mt-0.5 font-extrabold text-[#F8FAFC] ${isFeatured ? 'text-xl' : 'text-lg'}`}>
@@ -211,9 +211,9 @@ function HackathonCard({
               </div>
 
               {hackathon.prizeBreakdown?.first && (
-                <div className="max-w-[46%] rounded-lg border border-[#7049F5]/30 bg-[#171E30] px-2.5 py-1.5 text-right">
-                  <span className="flex items-center justify-end gap-1 text-[10px] font-bold uppercase text-purple-300">
-                    <Award className="h-3 w-3" />
+                <div className="w-full min-w-0 rounded-lg border border-[#7049F5]/30 bg-[#171E30] px-2.5 py-1.5 sm:w-auto sm:max-w-[46%] sm:text-right">
+                  <span className="flex items-center justify-start gap-1 text-[10px] font-bold uppercase text-purple-300 sm:justify-end">
+                    <Award className="h-3 w-3 shrink-0" />
                     1st Prize
                   </span>
                   <p className="truncate text-xs font-bold text-[#F8FAFC]">{hackathon.prizeBreakdown.first}</p>
