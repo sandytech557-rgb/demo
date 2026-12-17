@@ -115,9 +115,15 @@ export default function Navbar() {
   const scrollToSection = (sectionId) => {
     const el = document.getElementById(sectionId);
     if (!el) return;
-    const headerHeight = 76;
-    const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerHeight);
-    window.scrollTo({ top: targetTop, behavior: 'smooth' });
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => {
+      const target = document.getElementById(sectionId);
+      if (!target) return;
+      const top = target.getBoundingClientRect().top;
+      if (Math.abs(top - 84) > 40) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 650);
   };
 
   const handleSectionNav = (sectionId) => {
