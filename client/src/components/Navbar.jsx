@@ -112,16 +112,23 @@ export default function Navbar() {
     return () => clearTimeout(timer);
   }, [quickQuery, searchOpen]);
 
+  const scrollToSection = (sectionId) => {
+    const el = document.getElementById(sectionId);
+    if (!el) return;
+    const headerHeight = 76;
+    const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerHeight);
+    window.scrollTo({ top: targetTop, behavior: 'smooth' });
+  };
+
   const handleSectionNav = (sectionId) => {
     playSound('navClick');
     setMobileOpen(false);
+    setActiveSection(sectionId);
     if (location.pathname !== '/') {
       navigate('/');
-      setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
+      setTimeout(() => scrollToSection(sectionId), 250);
     } else {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      scrollToSection(sectionId);
     }
   };
 
