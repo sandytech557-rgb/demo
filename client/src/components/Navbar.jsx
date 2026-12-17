@@ -126,8 +126,8 @@ export default function Navbar() {
             to="/"
             onClick={() => playSound('navClick')}
             data-active={location.pathname === '/'}
-            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-medium ${
-              location.pathname === '/' ? 'text-white' : 'text-[#94A3B8]'
+            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
+              location.pathname === '/' ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40' : 'text-[#E2E8F0]'
             }`}
           >
             Home
@@ -135,28 +135,28 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => handleSectionNav('featured')}
-            className="nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-medium text-[#94A3B8]"
+            className="nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0]"
           >
             Featured
           </button>
           <button
             type="button"
             onClick={() => handleSectionNav('nearby')}
-            className="rounded-xl px-3.5 py-2 text-sm font-medium text-[#94A3B8] transition hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0] transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC]"
           >
             Nearby
           </button>
           <button
             type="button"
             onClick={() => handleSectionNav('explore')}
-            className="rounded-xl px-3.5 py-2 text-sm font-medium text-[#94A3B8] transition hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0] transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC]"
           >
             Explore
           </button>
           <button
             type="button"
             onClick={() => handleSectionNav('about')}
-            className="rounded-xl px-3.5 py-2 text-sm font-medium text-[#94A3B8] transition hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0] transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC]"
           >
             About
           </button>
