@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -19,9 +19,10 @@ import { useSound } from '../context/SoundContext';
 import AnimatedCounter from '../components/AnimatedCounter';
 import RevealSection from '../components/RevealSection';
 import HackathonCard from '../components/HackathonCard';
-import NearbySection from '../components/NearbySection';
-import TechCategoriesSection from '../components/TechCategoriesSection';
-import ExploreSection from '../components/ExploreSection';
+
+const NearbySection = lazy(() => import('../components/NearbySection'));
+const TechCategoriesSection = lazy(() => import('../components/TechCategoriesSection'));
+const ExploreSection = lazy(() => import('../components/ExploreSection'));
 
 function AbstractTechVisual() {
   return (
@@ -544,27 +545,33 @@ export default function HomePage() {
         </section>
 
         {/* C. NEARBY HACKATHONS */}
-        <RevealSection>
-          <NearbySection onShownIdsChange={handleNearbyIds} />
-        </RevealSection>
+        <Suspense fallback={<div className="my-8 h-48 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]/60" />}>
+          <RevealSection>
+            <NearbySection onShownIdsChange={handleNearbyIds} />
+          </RevealSection>
+        </Suspense>
 
         {/* D. EXPLORE BY TECHNOLOGY */}
-        <RevealSection>
-          <TechCategoriesSection
-            activeDomain={selectedDomain}
-            onSelectCategory={handleSelectTechCategory}
-          />
-        </RevealSection>
+        <Suspense fallback={<div className="my-8 h-40 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]/60" />}>
+          <RevealSection>
+            <TechCategoriesSection
+              activeDomain={selectedDomain}
+              onSelectCategory={handleSelectTechCategory}
+            />
+          </RevealSection>
+        </Suspense>
 
         {/* E. ALL UPCOMING HACKATHONS */}
-        <RevealSection>
-          <ExploreSection
-            excludeIds={excludeFeaturedIds}
-            externalSearch={appliedSearch}
-            externalDomain={selectedDomain}
-            onDomainChange={setSelectedDomain}
-          />
-        </RevealSection>
+        <Suspense fallback={<div className="my-8 h-48 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]/60" />}>
+          <RevealSection>
+            <ExploreSection
+              excludeIds={excludeFeaturedIds}
+              externalSearch={appliedSearch}
+              externalDomain={selectedDomain}
+              onDomainChange={setSelectedDomain}
+            />
+          </RevealSection>
+        </Suspense>
       </main>
     </div>
   );

@@ -47,6 +47,7 @@ export default function NearbySection({ onShownIdsChange }) {
   const [data, setData] = useState({ hackathons: [], onlineHackathons: [], stats: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
 
   const fetchNearby = useCallback(
     async ({ lat, lng, city, state, pinCode, radius = radiusKm, prize = minPrize, m = mode, evDate = eventDate }) => {
@@ -588,16 +589,29 @@ export default function NearbySection({ onShownIdsChange }) {
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {data.hackathons.map((h) => (
-              <HackathonCard
-                key={h._id}
-                hackathon={h}
-                variant="nearby"
-                averagePrizePoolInr={data.stats?.averagePrizePoolInr || 0}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {data.hackathons.slice(0, visibleCount).map((h) => (
+                <HackathonCard
+                  key={h._id}
+                  hackathon={h}
+                  variant="nearby"
+                  averagePrizePoolInr={data.stats?.averagePrizePoolInr || 0}
+                />
+              ))}
+            </div>
+            {data.hackathons.length > visibleCount && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 12)}
+                  className="rounded-xl border border-[#293047] bg-[#171E30] px-5 py-2.5 text-xs font-bold text-[#F8FAFC] transition hover:border-[#7049F5]/60 hover:bg-[#202A40]"
+                >
+                  Show More Nearby Events ({data.hackathons.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
