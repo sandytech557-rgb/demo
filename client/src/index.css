@@ -87,7 +87,9 @@ html.light .bg-\[\#171E30\]\/95 {
   backdrop-filter: blur(12px);
 }
 html.light .bg-\[\#202A40\],
-html.light .hover\:bg-\[\#202A40\]:hover {
+html.light .hover\:bg-\[\#202A40\]:hover,
+html.light .hover\:bg-\[\#171E30\]:hover,
+html.light .hover\:bg-\[\#111827\]:hover {
   background-color: var(--ss-bg-pill) !important;
   color: var(--ss-accent-text) !important;
 }
@@ -143,6 +145,12 @@ html.light .text-purple-300,
 html.light .text-indigo-200,
 html.light .text-indigo-300 {
   color: #4f46e5 !important;
+}
+html.light .text-amber-300,
+html.light .text-amber-400,
+html.light .text-yellow-300,
+html.light .text-yellow-400 {
+  color: #D97706 !important;
 }
 html.light .text-white:not(.bg-\[\#7049F5\]):not([class*="bg-gradient-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]) {
   color: var(--ss-text-primary) !important;
