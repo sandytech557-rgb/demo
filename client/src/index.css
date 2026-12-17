@@ -157,7 +157,7 @@ html.light .text-yellow-300,
 html.light .text-yellow-400 {
   color: #D97706 !important;
 }
-html.light .text-white:not(.bg-\[\#7049F5\]):not([class*="bg-gradient-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]) {
+html.light .text-white:not(.nav-link-white-hover):not(.bg-\[\#7049F5\]):not([class*="bg-gradient-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]) {
   color: var(--ss-text-primary) !important;
 }
 html.light .bg-\[\#7049F5\],
