@@ -45,11 +45,12 @@ export default function Navbar() {
   const notifRef = useRef(null);
   const soundRef = useRef(null);
   const avatarRef = useRef(null);
+  const manualNavLockRef = useRef(0);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 16);
-      if (location.pathname !== '/') return;
+      if (location.pathname !== '/' || Date.now() < manualNavLockRef.current) return;
       const sections = ['about', 'explore', 'nearby', 'featured'];
       let current = 'home';
       for (const id of sections) {
@@ -129,6 +130,7 @@ export default function Navbar() {
   const handleSectionNav = (sectionId) => {
     playSound('navClick');
     setMobileOpen(false);
+    manualNavLockRef.current = Date.now() + 1000;
     setActiveSection(sectionId);
     if (location.pathname !== '/') {
       navigate('/');
@@ -165,7 +167,11 @@ export default function Navbar() {
         <nav className="hidden items-center gap-1 lg:flex">
           <Link
             to="/"
-            onClick={() => playSound('navClick')}
+            onClick={() => {
+              playSound('navClick');
+              manualNavLockRef.current = Date.now() + 1000;
+              setActiveSection('home');
+            }}
             data-active={location.pathname === '/' && activeSection === 'home'}
             className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
               location.pathname === '/' && activeSection === 'home'
@@ -190,9 +196,10 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => handleSectionNav('nearby')}
-            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC] ${
+            data-active={location.pathname === '/' && activeSection === 'nearby'}
+            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
               location.pathname === '/' && activeSection === 'nearby'
-                ? 'bg-[#6366F1] text-white shadow-sm'
+                ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40'
                 : 'text-[#E2E8F0]'
             }`}
           >
@@ -201,9 +208,10 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => handleSectionNav('explore')}
-            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC] ${
+            data-active={location.pathname === '/' && activeSection === 'explore'}
+            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
               location.pathname === '/' && activeSection === 'explore'
-                ? 'bg-[#6366F1] text-white shadow-sm'
+                ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40'
                 : 'text-[#E2E8F0]'
             }`}
           >
@@ -212,9 +220,10 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => handleSectionNav('about')}
-            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC] ${
+            data-active={location.pathname === '/' && activeSection === 'about'}
+            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
               location.pathname === '/' && activeSection === 'about'
-                ? 'bg-[#6366F1] text-white shadow-sm'
+                ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40'
                 : 'text-[#E2E8F0]'
             }`}
           >
