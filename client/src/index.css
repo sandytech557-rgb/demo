@@ -433,6 +433,31 @@ html.light[data-light-template="geometric"] .bg-\[\#090D18\] {
   animation: chartBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ============================================================
+   PREMIUM UI POLISH (TYPOGRAPHY, GLASSMORPHISM & HOVER)
+   ============================================================ */
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+html.dark .bg-\[\#171E30\] {
+  background-color: rgba(23, 30, 48, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px -8px rgba(0, 0, 0, 0.45);
+}
+
+html.light .bg-\[\#171E30\] {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hover\:-translate-y-1,
+.hover\:-translate-y-0\.5 {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+
 /* Respect accessibility reduced-motion preference globally */
 @media (prefers-reduced-motion: reduce) {
   *,
