@@ -4,6 +4,10 @@ const inFlightRequests = new Map();
 const CACHE_TTL_MS = 30_000;
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 
+export function getGoogleAuthUrl(nextPath = '/') {
+  return `${API_BASE}/auth/google?next=${encodeURIComponent(nextPath || '/')}`;
+}
+
 export function getToken() {
   return localStorage.getItem('hacksphere_token') || '';
 }
@@ -69,6 +73,7 @@ export async function apiFetch(path, options = {}) {
           ...options,
           method,
           headers,
+          credentials: 'include',
           signal: options.signal || (typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(12000) : undefined),
         });
 

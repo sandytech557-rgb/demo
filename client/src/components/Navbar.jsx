@@ -9,6 +9,7 @@ import {
   Menu,
   Moon,
   Search,
+  Settings,
   ShieldCheck,
   Sun,
   User,
@@ -36,6 +37,7 @@ export default function Navbar() {
   const [soundMenuOpen, setSoundMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
@@ -385,34 +387,72 @@ export default function Navbar() {
             </Link>
           ) : (
             <div className="relative" ref={avatarRef}>
-              <button
+                <button
                 type="button"
                 onClick={() => setAvatarMenuOpen((v) => !v)}
+                aria-label="Open profile menu"
                 className="flex items-center gap-2 rounded-xl border border-[#293047] bg-[#171E30] px-2.5 py-1.5 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#7049F5]/60"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-xs font-bold text-white">
-                  {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
-                </span>
+                {user.avatar && !avatarLoadError ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.fullName || 'Profile'}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarLoadError(true)}
+                    className="h-6 w-6 rounded-full object-cover ring-1 ring-[#6366F1]/50"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-xs font-bold text-white">
+                    {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
+                  </span>
+                )}
                 <span className="max-w-[110px] truncate">{user.fullName}</span>
               </button>
 
               {avatarMenuOpen && (
-                <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-[#293047] bg-[#171E30] p-1.5 shadow-2xl">
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setAvatarMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#202A40]"
-                  >
-                    <LayoutDashboard className="h-4 w-4 text-[#7049F5]" />
-                    Student Dashboard
-                  </Link>
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#293047] bg-[#171E30] p-1.5 shadow-2xl">
+                  <div className="mb-1 border-b border-[#293047] px-3 py-2">
+                    <p className="truncate text-xs font-bold text-[#F8FAFC]">{user.fullName}</p>
+                    <p className="truncate text-[11px] text-[#94A3B8]">{user.email}</p>
+                  </div>
                   <Link
                     to="/profile"
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#202A40]"
                   >
                     <User className="h-4 w-4 text-[#398BFF]" />
-                    My Profile
+                    Profile
+                  </Link>
+                  <Link
+                    to="/saved"
+                    onClick={() => setAvatarMenuOpen(false)}
+                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#202A40]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Bookmark className="h-4 w-4 text-[#7049F5]" />
+                      Saved Hackathons
+                    </span>
+                    {savedIds.length > 0 && (
+                      <span className="rounded-full bg-[#7049F5]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#A78BFA]">
+                        {savedIds.length}
+                      </span>
+                    )}
+                  </Link>
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setAvatarMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#202A40]"
+                  >
+                    <LayoutDashboard className="h-4 w-4 text-[#6366F1]" />
+                    Student Dashboard
+                  </Link>
+                  <Link
+                    to="/dashboard?tab=settings"
+                    onClick={() => setAvatarMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#202A40]"
+                  >
+                    <Settings className="h-4 w-4 text-[#94A3B8]" />
+                    Settings
                   </Link>
                   <button
                     type="button"
@@ -421,7 +461,7 @@ export default function Navbar() {
                       logout();
                       navigate('/');
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-300 hover:bg-[#202A40]"
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-[#293047] px-3 py-2 pt-2 text-left text-xs font-semibold text-rose-300 hover:bg-[#202A40]"
                   >
                     <LogOut className="h-4 w-4" />
                     Logout
@@ -544,17 +584,54 @@ export default function Navbar() {
                   Login / Sign Up
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setMobileOpen(false);
-                    navigate('/');
-                  }}
-                  className="w-full rounded-xl border border-[#293047] bg-[#171E30] px-4 py-2 text-sm font-semibold text-rose-300"
-                >
-                  Logout ({user.fullName})
-                </button>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-[#293047] bg-[#111827] px-3 py-2">
+                    {user.avatar && !avatarLoadError ? (
+                      <img
+                        src={user.avatar}
+                        alt={user.fullName || 'Profile'}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarLoadError(true)}
+                        className="h-7 w-7 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-xs font-bold text-white">
+                        {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[#F8FAFC]">{user.fullName}</p>
+                      <p className="truncate text-[11px] text-[#94A3B8]">{user.email}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      to="/profile"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-xl border border-[#293047] bg-[#171E30] px-3 py-2 text-center text-xs font-semibold text-[#F8FAFC]"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      to="/dashboard?tab=settings"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-xl border border-[#293047] bg-[#171E30] px-3 py-2 text-center text-xs font-semibold text-[#F8FAFC]"
+                    >
+                      Settings
+                    </Link>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout();
+                      setMobileOpen(false);
+                      navigate('/');
+                    }}
+                    className="w-full rounded-xl border border-[#293047] bg-[#171E30] px-4 py-2 text-sm font-semibold text-rose-300"
+                  >
+                    Logout ({user.fullName})
+                  </button>
+                </div>
               )}
             </div>
           </div>

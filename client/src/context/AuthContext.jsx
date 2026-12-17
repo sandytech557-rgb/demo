@@ -28,19 +28,18 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setUser(null);
-      setCollegeProfile(null);
-      setSavedIds([]);
-      setRegistrations([]);
-      setLoading(false);
-      return;
-    }
     try {
-      const data = await apiFetch('/auth/me');
-      setUser(data.user);
-      await loadStudentData();
+      const data = await apiFetch('/auth/session');
+      if (data?.authenticated && data.user) {
+        setUser(data.user);
+        await loadStudentData();
+      } else {
+        if (getToken()) setToken('');
+        setUser(null);
+        setCollegeProfile(null);
+        setSavedIds([]);
+        setRegistrations([]);
+      }
     } catch {
       setToken('');
       setUser(null);

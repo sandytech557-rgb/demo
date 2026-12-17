@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, LocateFixed, LogIn, MapPin, Search, UserPlus } from 'lucide-react';
 import HackysyLogo from '../components/HackysyLogo';
-import { apiFetch } from '../utils/api';
+import { apiFetch, getGoogleAuthUrl } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
@@ -21,9 +21,35 @@ export default function AuthPage() {
   const [searchParams] = useSearchParams();
   const nextPath = searchParams.get('next') || '/';
   const tabParam = searchParams.get('tab') || searchParams.get('mode');
+  const oauthError = searchParams.get('oauth_error') || '';
 
   const [mode, setMode] = useState(tabParam === 'register' || tabParam === 'signup' ? 'register' : 'login');
-  const [error, setError] = useState('');
+  const [googleConfigured, setGoogleConfigured] = useState(true);
+  const [error, setError] = useState(() => {
+    if (!oauthError) return '';
+    const map = {
+      access_denied: 'Google sign-in was cancelled. You can try again anytime.',
+      cancelled: 'Google sign-in was cancelled.',
+      session_expired: 'Your Google login session expired. Please click Continue with Google again.',
+      invalid_state: 'Security state mismatch during Google sign-in. Please try again.',
+      unverified_identity: 'Your Google account email is not verified by Google.',
+      google_not_configured: 'Google OAuth credentials (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) are not configured on the server yet.',
+      google_auth_failed: 'Unable to complete Google sign-in. Please try again.',
+    };
+    return map[oauthError] || `Google authentication failed (${oauthError}).`;
+  });
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/auth/google/status')
+      .then((res) => {
+        if (active && typeof res?.configured === 'boolean') setGoogleConfigured(res.configured);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -250,6 +276,38 @@ export default function AuthPage() {
               {error}
             </div>
           )}
+
+          {/* Official Google OAuth 2.0 / OIDC Button */}
+          <div className="mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                playSound('buttonClick');
+                window.location.assign(getGoogleAuthUrl(nextPath));
+              }}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#293047] bg-[#111827] px-4 py-3 text-sm font-semibold text-[#F8FAFC] transition hover:border-[#6366F1]/70 hover:bg-[#202A40]"
+            >
+              <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.105-2.96l-3.88-3.05c-1.08.72-2.45 1.16-4.225 1.16-3.25 0-6.01-2.19-7-5.15H.99v3.14C3.03 21.2 7.21 24 12 24Z" />
+                <path fill="#FBBC05" d="M5 14c-.25-.72-.39-1.49-.39-2.29s.14-1.57.39-2.29V6.28H.99A11.98 11.98 0 0 0 0 11.71c0 1.93.46 3.76 1.29 5.43L5 14Z" />
+                <path fill="#EA4335" d="M12 4.75c1.79 0 3.4.62 4.67 1.82l3.5-3.5C18.07 1.19 15.29 0 12 0 7.21 0 3.03 2.8 1.29 6.86l4.01 3.14C6.28 7.04 8.75 4.75 12 4.75Z" />
+              </svg>
+              Continue with Google
+            </button>
+            {!googleConfigured && (
+              <p className="mt-2 text-center text-[11px] text-amber-400">
+                Requires <code className="font-mono">GOOGLE_CLIENT_ID</code> &amp; <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in server environment variables.
+              </p>
+            )}
+            <div className="relative my-5 flex items-center">
+              <div className="flex-grow border-t border-[#293047]" />
+              <span className="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                or continue with email
+              </span>
+              <div className="flex-grow border-t border-[#293047]" />
+            </div>
+          </div>
 
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">

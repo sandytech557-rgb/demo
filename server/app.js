@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import compression from 'compression';
 import mongoose from 'mongoose';
@@ -73,6 +74,7 @@ app.use(
 );
 
 app.use(compression({ threshold: 1024 }));
+app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 app.use(sanitizeNoSqlMiddleware);
 app.use(metricsMiddleware);
