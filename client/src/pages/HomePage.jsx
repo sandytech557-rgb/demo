@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
@@ -114,6 +114,7 @@ function AbstractTechVisual() {
 
 export default function HomePage() {
   const { playSound } = useSound();
+  const navigate = useNavigate();
   const [heroSearch, setHeroSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [selectedDomain, setSelectedDomain] = useState('all');
@@ -123,6 +124,8 @@ export default function HomePage() {
   const [quickResults, setQuickResults] = useState([]);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickLoading, setQuickLoading] = useState(false);
+  const [quickError, setQuickError] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
   const heroSearchBoxRef = useRef(null);
 
   const [featured, setFeatured] = useState([]);
@@ -156,22 +159,34 @@ export default function HomePage() {
     const q = heroSearch.trim();
     if (q.length < 2) {
       setQuickResults([]);
+      setQuickError('');
+      setActiveIndex(-1);
       setQuickOpen(false);
       return undefined;
     }
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setQuickLoading(true);
+      setQuickError('');
+      setQuickOpen(true);
       try {
-        const res = await apiFetch(`/hackathons?search=${encodeURIComponent(q)}&limit=5`);
+        const res = await apiFetch(`/hackathons?search=${encodeURIComponent(q)}&limit=6`, {
+          signal: controller.signal,
+        });
         setQuickResults(res.hackathons || []);
-        setQuickOpen(true);
-      } catch {
+        setActiveIndex(-1);
+      } catch (err) {
+        if (err.name === 'AbortError') return;
         setQuickResults([]);
+        setQuickError('Unable to fetch search suggestions right now. Press Explore Hackathons to filter.');
       } finally {
         setQuickLoading(false);
       }
-    }, 300);
-    return () => clearTimeout(timer);
+    }, 280);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [heroSearch]);
 
   useEffect(() => {
@@ -200,9 +215,34 @@ export default function HomePage() {
   const handleHeroSearchSubmit = (e) => {
     e.preventDefault();
     playSound('buttonClick');
+    if (quickOpen && activeIndex >= 0 && quickResults[activeIndex]) {
+      const target = quickResults[activeIndex];
+      setQuickOpen(false);
+      navigate(`/hackathons/${target.slug || target._id}`);
+      return;
+    }
     setQuickOpen(false);
     setAppliedSearch(heroSearch.trim());
     document.getElementById('explore')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleHeroKeyDown = (e) => {
+    if (!quickOpen && e.key === 'ArrowDown' && quickResults.length > 0) {
+      setQuickOpen(true);
+      setActiveIndex(0);
+      return;
+    }
+    if (!quickOpen) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1 < quickResults.length ? prev + 1 : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev > 0 ? prev - 1 : quickResults.length - 1));
+    } else if (e.key === 'Escape') {
+      setQuickOpen(false);
+      setActiveIndex(-1);
+    }
   };
 
   const handleSelectTechCategory = (domainFilter) => {
@@ -214,15 +254,14 @@ export default function HomePage() {
   return (
     <div className="bg-[#090D18] text-[#F8FAFC]">
       {/* A. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-[#293047] bg-[#090D18]">
-        <div className="animate-hero-glow pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#7049F5]/18 blur-3xl" />
-        <div
-          className="animate-hero-glow pointer-events-none absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-[#398BFF]/18 blur-3xl"
-          style={{ animationDelay: '3s' }}
-        />
-
-        {/* Lightweight floating tech particles */}
+      <section className="relative overflow-visible border-b border-[#293047] bg-[#090D18]">
+        {/* Decorative glows & floating tech particles (clipped inside background layer only) */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="animate-hero-glow absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#7049F5]/18 blur-3xl" />
+          <div
+            className="animate-hero-glow absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-[#398BFF]/18 blur-3xl"
+            style={{ animationDelay: '3s' }}
+          />
           <span className="animate-float-particle absolute left-[12%] top-[22%] h-2 w-2 rounded-full bg-[#7049F5]/45" />
           <span
             className="animate-float-particle absolute left-[46%] top-[16%] h-1.5 w-1.5 rounded-full bg-[#398BFF]/55"
@@ -264,7 +303,7 @@ export default function HomePage() {
               </p>
 
               {/* Large Search Bar + Live Dropdown */}
-              <div ref={heroSearchBoxRef} className="animate-fade-up relative mt-7" style={{ animationDelay: '180ms' }}>
+              <div ref={heroSearchBoxRef} className="animate-fade-up relative z-40 mt-7" style={{ animationDelay: '180ms' }}>
                 <form
                   onSubmit={handleHeroSearchSubmit}
                   className="flex flex-col gap-2.5 rounded-2xl border border-[#293047] bg-[#171E30] p-2 shadow-xl transition focus-within:border-[#7049F5]/70 sm:flex-row sm:items-center"
@@ -275,9 +314,12 @@ export default function HomePage() {
                       type="text"
                       value={heroSearch}
                       onChange={(e) => setHeroSearch(e.target.value)}
+                      onKeyDown={handleHeroKeyDown}
                       onFocus={() => heroSearch.trim().length >= 2 && setQuickOpen(true)}
                       placeholder="Search by hackathon name, technology or organizer..."
                       aria-label="Search hackathons by name, technology or organizer"
+                      aria-expanded={quickOpen}
+                      aria-autocomplete="list"
                       className="w-full rounded-xl bg-transparent py-2.5 pl-11 pr-9 text-sm text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none"
                     />
                     {heroSearch && (
@@ -287,6 +329,8 @@ export default function HomePage() {
                           setHeroSearch('');
                           setAppliedSearch('');
                           setQuickResults([]);
+                          setQuickError('');
+                          setActiveIndex(-1);
                           setQuickOpen(false);
                         }}
                         aria-label="Clear search"
@@ -307,34 +351,51 @@ export default function HomePage() {
 
                 {/* Live Search Dropdown */}
                 {quickOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-2xl border border-[#293047] bg-[#171E30] shadow-2xl">
+                  <div
+                    role="listbox"
+                    className="absolute left-0 right-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-[#293047] bg-[#171E30] shadow-2xl"
+                  >
                     {quickLoading ? (
-                      <div className="px-4 py-3 text-xs text-[#94A3B8]">Searching verified hackathons...</div>
+                      <div className="flex items-center gap-2 px-4 py-3.5 text-xs text-[#94A3B8]">
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#7049F5]" />
+                        Searching verified hackathons...
+                      </div>
+                    ) : quickError ? (
+                      <div className="px-4 py-3.5 text-xs text-rose-400">{quickError}</div>
                     ) : quickResults.length === 0 ? (
-                      <div className="px-4 py-3 text-xs text-[#94A3B8]">
+                      <div className="px-4 py-3.5 text-xs text-[#94A3B8]">
                         No instant match for &ldquo;{heroSearch}&rdquo;. Press Explore Hackathons to filter all events.
                       </div>
                     ) : (
                       <ul className="divide-y divide-[#293047]">
-                        {quickResults.map((item) => (
-                          <li key={item._id}>
-                            <Link
-                              to={`/hackathons/${item.slug || item._id}`}
-                              onClick={() => setQuickOpen(false)}
-                              className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[#202A40]"
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate font-semibold text-[#F8FAFC]">{item.title}</p>
-                                <p className="truncate text-xs text-[#94A3B8]">
-                                  {item.organizerName} • {item.mode}
-                                </p>
-                              </div>
-                              <span className="shrink-0 rounded-md border border-[#7049F5]/30 bg-[#7049F5]/10 px-2 py-0.5 text-xs font-bold text-purple-300">
-                                {item.prizePoolInr > 0 ? formatINR(item.prizePoolInr) : 'Perks'}
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
+                        {quickResults.map((item, idx) => {
+                          const prizeVal = item.prizePoolAmount || item.prizePoolInr || 0;
+                          const isHighlighted = idx === activeIndex;
+                          return (
+                            <li key={item._id} role="option" aria-selected={isHighlighted}>
+                              <Link
+                                to={`/hackathons/${item.slug || item._id}`}
+                                onClick={() => setQuickOpen(false)}
+                                className={`flex items-center justify-between gap-3 px-4 py-3 text-sm transition ${
+                                  isHighlighted ? 'bg-[#202A40]' : 'hover:bg-[#202A40]'
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate font-semibold text-[#F8FAFC]">{item.title}</p>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+                                    <span className="truncate">{item.organizerName}</span>
+                                    <span className="rounded border border-[#293047] px-1.5 py-0.5 text-[10px] font-semibold uppercase">
+                                      {item.mode || 'online'}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="shrink-0 rounded-md border border-[#7049F5]/30 bg-[#7049F5]/10 px-2.5 py-1 text-xs font-bold text-purple-300">
+                                  {prizeVal > 0 ? formatINR(prizeVal) : item.prizePoolDisplay || 'Perks'}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>
