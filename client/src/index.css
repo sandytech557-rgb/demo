@@ -433,6 +433,12 @@ html.light[data-light-template="geometric"] .bg-\[\#090D18\] {
   animation: chartBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 /* ============================================================
    PREMIUM UI POLISH (TYPOGRAPHY, GLASSMORPHISM & HOVER)
    ============================================================ */

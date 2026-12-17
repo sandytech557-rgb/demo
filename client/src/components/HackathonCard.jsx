@@ -77,7 +77,7 @@ function HackathonCard({
         playSound('navClick');
         navigate(detailPath);
       }}
-      className={`card-optimize group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border bg-[#171E30] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] ${
+      className={`card-optimize group relative flex w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border bg-[#171E30] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] ${
         isFeatured
           ? 'border-[#7049F5]/45 shadow-lg shadow-[#7049F5]/10 hover:border-[#7049F5] hover:shadow-[0_14px_34px_rgba(112,73,245,0.22)]'
           : 'border-[#293047] shadow-md hover:border-[#7049F5]/65 hover:shadow-[0_12px_28px_rgba(112,73,245,0.16)]'
