@@ -6,6 +6,7 @@ import {
   Bookmark,
   Calendar,
   Clock,
+  Code2,
   MapPin,
   Navigation,
   Sparkles,
@@ -29,6 +30,9 @@ function HackathonCard({
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [bookmarkAnim, setBookmarkAnim] = useState('');
+  const bannerUrl = hackathon.coverImage || hackathon.organizerLogo || '';
+  const [imgError, setImgError] = useState(false);
+  const [isSquareMedia, setIsSquareMedia] = useState(() => /square|logo|avatar|icon/i.test(bannerUrl));
 
   const isSaved = savedIds.includes(hackathon._id);
   const statusBadge = getStatusBadge(hackathon.status);
@@ -83,27 +87,57 @@ function HackathonCard({
           : 'border-[#293047] shadow-md hover:border-[#7049F5]/65 hover:shadow-[0_12px_28px_rgba(112,73,245,0.16)]'
       }`}
     >
-      {/* Event Banner */}
-      <div className="relative h-28 w-full overflow-hidden border-b border-[#293047] bg-[#111827]">
-        {hackathon.coverImage ? (
-          <img
-            src={hackathon.coverImage}
-            alt={hackathon.title}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover object-center opacity-95 transition duration-300 group-hover:scale-[1.03] group-hover:opacity-100"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
-          />
+      {/* Event Banner (consistent 16:9 ratio, uncropped square thumbnails & minimal fallback) */}
+      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#293047] bg-[#0F172A]">
+        {bannerUrl && !imgError ? (
+          isSquareMedia ? (
+            <div className="flex h-full w-full items-center justify-center bg-[#111827] px-6 pb-3 pt-10">
+              <img
+                src={bannerUrl}
+                alt={hackathon.title}
+                loading="lazy"
+                decoding="async"
+                onLoad={(e) => {
+                  const { naturalWidth, naturalHeight } = e.currentTarget;
+                  if (naturalWidth && naturalHeight && naturalWidth / naturalHeight >= 1.35 && naturalWidth >= 360) {
+                    setIsSquareMedia(false);
+                  }
+                }}
+                onError={() => setImgError(true)}
+                className="max-h-full max-w-full rounded-lg object-contain transition duration-300 group-hover:scale-[1.02]"
+              />
+            </div>
+          ) : (
+            <img
+              src={bannerUrl}
+              alt={hackathon.title}
+              loading="lazy"
+              decoding="async"
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth && naturalHeight && (naturalWidth / naturalHeight < 1.35 || naturalWidth < 320)) {
+                  setIsSquareMedia(true);
+                }
+              }}
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.02]"
+            />
+          )
         ) : (
-          <div className="flex h-full w-full items-center justify-between bg-gradient-to-br from-[#171E30] via-[#111827] to-[#202A40] px-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#94A3B8]/60">
-              {hackathon.theme || hackathon.domains?.[0] || 'Engineering Challenge'}
-            </span>
+          <div className="flex h-full w-full items-center justify-between bg-[#111827] px-5 pt-8">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#293047] bg-[#171E30] text-[#7049F5]">
+                <Code2 className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
+                  {hackathon.theme || hackathon.domains?.[0] || 'Engineering Challenge'}
+                </p>
+                <p className="truncate text-[11px] text-[#64748B]">{hackathon.organizerName}</p>
+              </div>
+            </div>
           </div>
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#171E30] via-[#171E30]/30 to-transparent" />
 
         {/* Top Badges Overlay */}
         <div className="absolute left-3 right-3 top-3 flex items-start justify-between gap-2">

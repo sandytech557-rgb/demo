@@ -26,6 +26,22 @@ const LIST_PROJECTION_OBJ = LIST_PROJECTION.split(' ').reduce((acc, field) => {
   return acc;
 }, {});
 
+function dedupeHackathons(list) {
+  const seen = new Set();
+  const out = [];
+  for (const h of list || []) {
+    const urlKey = (h.officialRegistrationUrl || '').trim().toLowerCase().replace(/\/+$/, '');
+    const titleKey = (h.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if ((urlKey && seen.has(`u:${urlKey}`)) || (titleKey && seen.has(`t:${titleKey}`))) {
+      continue;
+    }
+    if (urlKey) seen.add(`u:${urlKey}`);
+    if (titleKey) seen.add(`t:${titleKey}`);
+    out.push(h);
+  }
+  return out;
+}
+
 // Run expiration sweep asynchronously at most once per minute so reads never block
 let lastSweep = 0;
 function triggerFreshStatusesSweep() {
@@ -80,16 +96,17 @@ router.get('/featured', optionalAuth, async (req, res) => {
     const cacheKey = `hackathons:featured:${limit}`;
 
     const { value, hit } = await appCache.getOrSet(cacheKey, 60_000, async () => {
-      const hackathons = await Hackathon.find({
+      const raw = await Hackathon.find({
         verified: true,
         isArchived: false,
         $or: [{ featured: true }, { prizePoolAmount: { $gt: 0 } }],
       })
         .select(LIST_PROJECTION)
         .sort({ prizePoolAmount: -1, registrationDeadline: 1 })
-        .limit(limit)
+        .limit(limit * 2)
         .lean();
 
+      const hackathons = dedupeHackathons(raw).slice(0, limit);
       return {
         hackathons,
         total: hackathons.length,
@@ -261,7 +278,8 @@ router.get('/nearby', optionalAuth, async (req, res) => {
         return (b.prizePoolAmount || 0) - (a.prizePoolAmount || 0);
       });
 
-      const validForAvg = enriched.filter((h) => h.verified && typeof h.prizePoolAmount === 'number' && h.prizePoolAmount > 0);
+      const dedupedNearby = dedupeHackathons(enriched);
+      const validForAvg = dedupedNearby.filter((h) => h.verified && typeof h.prizePoolAmount === 'number' && h.prizePoolAmount > 0);
       const totalValidPrize = validForAvg.reduce((sum, h) => sum + h.prizePoolAmount, 0);
       const averagePrizePoolInr = validForAvg.length > 0 ? Math.round(totalValidPrize / validForAvg.length) : 0;
 
@@ -271,19 +289,20 @@ router.get('/nearby', optionalAuth, async (req, res) => {
 
       const calculationExplanation =
         validForAvg.length > 0
-          ? `Calculated dynamically from ${validForAvg.length} verified hackathon${validForAvg.length > 1 ? 's' : ''} with disclosed prize pools out of ${enriched.length} nearby event${enriched.length > 1 ? 's' : ''} (${areaLabel}).`
-          : enriched.length > 0
-            ? `${enriched.length} nearby hackathon${enriched.length > 1 ? 's' : ''} found (${areaLabel}), none with a disclosed numeric cash prize pool yet.`
+          ? `Calculated dynamically from ${validForAvg.length} verified hackathon${validForAvg.length > 1 ? 's' : ''} with disclosed prize pools out of ${dedupedNearby.length} nearby event${dedupedNearby.length > 1 ? 's' : ''} (${areaLabel}).`
+          : dedupedNearby.length > 0
+            ? `${dedupedNearby.length} nearby hackathon${dedupedNearby.length > 1 ? 's' : ''} found (${areaLabel}), none with a disclosed numeric cash prize pool yet.`
             : `No verified offline/hybrid hackathons found matching ${areaLabel}. Try expanding your radius to 100 km or All Distances.`;
 
       const onlineQuery = { verified: true, isArchived: false, mode: 'online' };
       if (minPrizeNum > 0) onlineQuery.prizePoolAmount = { $gte: minPrizeNum };
-      const onlineHackathons = await Hackathon.find(onlineQuery)
+      const rawOnline = await Hackathon.find(onlineQuery)
         .select(LIST_PROJECTION)
         .sort({ prizePoolAmount: -1, registrationDeadline: 1 })
-        .limit(6)
+        .limit(12)
         .maxTimeMS(3500)
         .lean();
+      const onlineHackathons = dedupeHackathons(rawOnline).slice(0, 6);
 
       return {
         resolvedLocation: {
@@ -293,10 +312,10 @@ router.get('/nearby', optionalAuth, async (req, res) => {
           state: resolvedState,
           pinCode: resolvedPin,
         },
-        hackathons: enriched,
+        hackathons: dedupedNearby,
         onlineHackathons,
         stats: {
-          totalNearbyCount: enriched.length,
+          totalNearbyCount: dedupedNearby.length,
           includedInAverageCount: validForAvg.length,
           averagePrizePoolInr,
           calculationExplanation,
@@ -364,7 +383,14 @@ async function listExploreHackathons(req, res) {
           .filter((id) => mongoose.Types.ObjectId.isValid(id))
           .map((id) => new mongoose.Types.ObjectId(id));
         if (idList.length > 0) {
+          const excludedDocs = await Hackathon.find({ _id: { $in: idList } })
+            .select('title officialRegistrationUrl')
+            .lean();
+          const excludedTitles = excludedDocs.map((d) => d.title).filter(Boolean);
+          const excludedUrls = excludedDocs.map((d) => d.officialRegistrationUrl).filter(Boolean);
           query._id = { $nin: idList };
+          if (excludedTitles.length > 0) query.title = { $nin: excludedTitles };
+          if (excludedUrls.length > 0) query.officialRegistrationUrl = { $nin: excludedUrls };
         }
       }
 
@@ -444,7 +470,7 @@ async function listExploreHackathons(req, res) {
       }
 
       return {
-        hackathons,
+        hackathons: dedupeHackathons(hackathons),
         total,
         page: pageNum,
         totalPages: Math.ceil(total / limitNum),
