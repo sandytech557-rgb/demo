@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Code2, Github, Globe, Mail, ShieldCheck, X } from 'lucide-react';
+import { Github, Globe, Mail, ShieldCheck, X } from 'lucide-react';
+import HackysyLogo from './HackysyLogo';
 
 const MODAL_CONTENT = {
   privacy: {
@@ -25,12 +26,7 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2.5 text-lg font-extrabold text-[#F8FAFC]">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#7049F5] to-[#398BFF]">
-                <Code2 className="h-4 w-4 text-white" />
-              </span>
-              HACK<span className="text-[#398BFF]">YSY</span>
-            </div>
+            <HackysyLogo size="sm" />
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#94A3B8]">
               Built exclusively for B.Tech Computer Science, IT, AI/ML, Data Science, and Cyber Security students.
               Discover verified hackathons, compare real prize pools, find nearby events, and register directly via

@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Bookmark,
-  Code2,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -17,6 +16,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import HackysyLogo from './HackysyLogo';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useSound } from '../context/SoundContext';
@@ -153,14 +153,10 @@ export default function Navbar() {
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#F8FAFC]"
+          className="flex items-center"
+          aria-label="HACKYSY Home"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#7049F5] to-[#398BFF] shadow-lg shadow-[#7049F5]/20">
-            <Code2 className="h-5 w-5 text-white" />
-          </span>
-          <span>
-            HACK<span className="text-[#398BFF]">YSY</span>
-          </span>
+          <HackysyLogo size="md" />
         </Link>
 
         {/* Center: Primary Navigation */}

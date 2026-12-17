@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Code2, Loader2, LocateFixed, LogIn, MapPin, Search, UserPlus } from 'lucide-react';
+import { Loader2, LocateFixed, LogIn, MapPin, Search, UserPlus } from 'lucide-react';
+import HackysyLogo from '../components/HackysyLogo';
 import { apiFetch } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
@@ -197,8 +198,8 @@ export default function AuthPage() {
       <div className="overflow-hidden rounded-2xl border border-[#293047] bg-[#171E30] shadow-2xl">
         {/* Header */}
         <div className="border-b border-[#293047] bg-[#111827] px-6 py-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-white shadow-lg shadow-[#7049F5]/20">
-            <Code2 className="h-6 w-6" />
+          <div className="flex justify-center">
+            <HackysyLogo size="lg" />
           </div>
           <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">
             {mode === 'login' ? 'Sign In to HACKYSY' : 'Create B.Tech Student Account'}

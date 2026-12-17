@@ -1,0 +1,18 @@
+<svg width="420" height="96" viewBox="0 0 420 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="16" width="64" height="64" rx="14" fill="#0C101C"/>
+  <g transform="translate(18 26) scale(1.375)">
+    <path d="M8 6.5V25.5M24 6.5V25.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M8 16H24M8 16L16 10.5L24 16" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="8" cy="6.5" r="2.2" fill="#FFFFFF"/>
+    <circle cx="8" cy="25.5" r="2.2" fill="#FFFFFF"/>
+    <circle cx="24" cy="6.5" r="2.2" fill="#FFFFFF"/>
+    <circle cx="24" cy="25.5" r="2.2" fill="#FFFFFF"/>
+    <circle cx="8" cy="16" r="2.2" fill="#818CF8"/>
+    <circle cx="24" cy="16" r="2.2" fill="#818CF8"/>
+    <circle cx="16" cy="10.5" r="2.3" fill="#6366F1"/>
+    <circle cx="16" cy="16" r="2.1" fill="#818CF8"/>
+  </g>
+  <text x="92" y="62" font-family="'Space Grotesk', Inter, system-ui, sans-serif" font-size="42" font-weight="700" letter-spacing="-1.5">
+    <tspan fill="#0C101C">HACK</tspan><tspan fill="#6366F1">YSY</tspan>
+  </text>
+</svg>
