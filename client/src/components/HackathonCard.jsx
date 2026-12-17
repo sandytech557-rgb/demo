@@ -91,7 +91,7 @@ function HackathonCard({
             alt={hackathon.title}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover opacity-75 transition duration-300 group-hover:scale-[1.02] group-hover:opacity-90"
+            className="h-full w-full object-cover object-center opacity-95 transition duration-300 group-hover:scale-[1.03] group-hover:opacity-100"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}

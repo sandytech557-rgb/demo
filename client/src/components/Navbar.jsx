@@ -36,6 +36,8 @@ export default function Navbar() {
   const [soundMenuOpen, setSoundMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,6 +45,26 @@ export default function Navbar() {
   const notifRef = useRef(null);
   const soundRef = useRef(null);
   const avatarRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16);
+      if (location.pathname !== '/') return;
+      const sections = ['about', 'explore', 'nearby', 'featured'];
+      let current = 'home';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 140) {
+          current = id;
+          break;
+        }
+      }
+      setActiveSection(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.pathname]);
 
   useEffect(() => {
     function handleOutside(e) {
@@ -104,7 +126,13 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#293047] bg-[#090D18]/90 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+        scrolled
+          ? 'border-[#293047] bg-[#090D18]/95 shadow-lg shadow-black/25 backdrop-blur-xl'
+          : 'border-[#293047]/60 bg-[#090D18]/80 backdrop-blur-md'
+      }`}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* Left: Logo */}
         <Link
@@ -125,9 +153,11 @@ export default function Navbar() {
           <Link
             to="/"
             onClick={() => playSound('navClick')}
-            data-active={location.pathname === '/'}
+            data-active={location.pathname === '/' && activeSection === 'home'}
             className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
-              location.pathname === '/' ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40' : 'text-[#E2E8F0]'
+              location.pathname === '/' && activeSection === 'home'
+                ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40'
+                : 'text-[#E2E8F0]'
             }`}
           >
             Home
@@ -135,28 +165,45 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => handleSectionNav('featured')}
-            className="nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0]"
+            data-active={location.pathname === '/' && activeSection === 'featured'}
+            className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
+              location.pathname === '/' && activeSection === 'featured'
+                ? 'text-white shadow-sm ring-1 ring-[#6366F1]/40'
+                : 'text-[#E2E8F0]'
+            }`}
           >
             Featured
           </button>
           <button
             type="button"
             onClick={() => handleSectionNav('nearby')}
-            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0] transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC] ${
+              location.pathname === '/' && activeSection === 'nearby'
+                ? 'bg-[#6366F1] text-white shadow-sm'
+                : 'text-[#E2E8F0]'
+            }`}
           >
             Nearby
           </button>
           <button
             type="button"
             onClick={() => handleSectionNav('explore')}
-            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0] transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC] ${
+              location.pathname === '/' && activeSection === 'explore'
+                ? 'bg-[#6366F1] text-white shadow-sm'
+                : 'text-[#E2E8F0]'
+            }`}
           >
             Explore
           </button>
           <button
             type="button"
             onClick={() => handleSectionNav('about')}
-            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#E2E8F0] transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC]"
+            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-200 hover:bg-[#171E30] hover:text-[#F8FAFC] ${
+              location.pathname === '/' && activeSection === 'about'
+                ? 'bg-[#6366F1] text-white shadow-sm'
+                : 'text-[#E2E8F0]'
+            }`}
           >
             About
           </button>
