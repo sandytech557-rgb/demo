@@ -77,7 +77,7 @@ function HackathonCard({
         playSound('navClick');
         navigate(detailPath);
       }}
-      className={`card-optimize group relative flex w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border bg-[#171E30] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] ${
+      className={`card-optimize group relative flex h-full w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border bg-[#171E30] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] ${
         isFeatured
           ? 'border-[#7049F5]/45 shadow-lg shadow-[#7049F5]/10 hover:border-[#7049F5] hover:shadow-[0_14px_34px_rgba(112,73,245,0.22)]'
           : 'border-[#293047] shadow-md hover:border-[#7049F5]/65 hover:shadow-[0_12px_28px_rgba(112,73,245,0.16)]'
@@ -169,7 +169,7 @@ function HackathonCard({
               e.stopPropagation();
               playSound('navClick');
             }}
-            className="mt-3 line-clamp-2 text-lg font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#398BFF]"
+            className="mt-3 line-clamp-2 min-h-[3.25rem] text-lg font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#398BFF]"
           >
             {hackathon.title}
           </Link>
@@ -191,8 +191,8 @@ function HackathonCard({
           </p>
 
           {/* Prize Pool Block */}
-          <div className="mt-4 rounded-xl border border-[#293047] bg-[#111827] p-3.5">
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex min-h-[5.5rem] items-center rounded-xl border border-[#293047] bg-[#111827] p-3.5">
+            <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                   <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
