@@ -4,20 +4,35 @@ import { ensureInitialData } from '../server/seed.js';
 
 let bootInitPromise = null;
 
-async function initServerless() {
+async function initServerless(req) {
   await connectDB();
+  const url = String(req?.url || '');
+  const needsSyncSeed = url.startsWith('/api/admin') || url.startsWith('/api/cron');
   if (!bootInitPromise) {
     bootInitPromise = ensureInitialData({ serverlessColdStart: true }).catch((err) => {
       bootInitPromise = null;
       throw err;
     });
   }
-  await bootInitPromise;
+  if (needsSyncSeed) {
+    await bootInitPromise;
+  }
+}
+
+function hasSessionTokenHeader(req) {
+  const cookieHeader = String(req?.headers?.cookie || '');
+  const authHeader = String(req?.headers?.authorization || '');
+  return cookieHeader.includes('hacksphere_token=') || authHeader.startsWith('Bearer ');
 }
 
 export default async function handler(req, res) {
   try {
-    await initServerless();
+    const reqPath = String(req?.url || '').split('?')[0];
+    if (req?.method === 'GET' && reqPath === '/api/auth/session' && !hasSessionTokenHeader(req)) {
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).json({ authenticated: false, user: null });
+    }
+    await initServerless(req);
     return app(req, res);
   } catch (err) {
     if (isMongoThrottledError(err)) {

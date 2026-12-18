@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -13,12 +13,10 @@ import { apiFetch } from '../utils/api';
 import { formatINR } from '../utils/format';
 import { useSound } from '../context/SoundContext';
 import AnimatedCounter from '../components/AnimatedCounter';
-import RevealSection from '../components/RevealSection';
 import HackathonCard from '../components/HackathonCard';
-
-const NearbySection = lazy(() => import('../components/NearbySection'));
-const TechCategoriesSection = lazy(() => import('../components/TechCategoriesSection'));
-const ExploreSection = lazy(() => import('../components/ExploreSection'));
+import NearbySection from '../components/NearbySection';
+import TechCategoriesSection from '../components/TechCategoriesSection';
+import ExploreSection from '../components/ExploreSection';
 
 export default function HomePage() {
   const { playSound } = useSound();
@@ -111,14 +109,8 @@ export default function HomePage() {
     setNearbyIds(ids || []);
   }, []);
 
-  // Exclude featured IDs (and localized nearby IDs when <= 15) from Section E so cards are not duplicated
-  const excludeFeaturedIds = useMemo(() => {
-    const featIds = featured.map((h) => h._id);
-    if (nearbyIds.length > 0 && nearbyIds.length <= 15) {
-      return Array.from(new Set([...featIds, ...nearbyIds]));
-    }
-    return featIds;
-  }, [featured, nearbyIds]);
+  // Exclude featured IDs stably from Section E without triggering redundant cascade reloads
+  const excludeFeaturedIds = useMemo(() => featured.map((h) => h._id), [featured]);
 
   const handleHeroSearchSubmit = (e) => {
     e.preventDefault();
@@ -391,43 +383,30 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {featured.map((hackathon, idx) => (
-                <RevealSection key={hackathon._id} delayMs={Math.min(idx * 55, 275)}>
-                  <HackathonCard hackathon={hackathon} variant="featured" />
-                </RevealSection>
+              {featured.map((hackathon) => (
+                <HackathonCard key={hackathon._id} hackathon={hackathon} variant="featured" />
               ))}
             </div>
           )}
         </section>
 
         {/* C. NEARBY HACKATHONS */}
-        <Suspense fallback={<div className="my-8 h-48 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]/60" />}>
-          <RevealSection>
-            <NearbySection onShownIdsChange={handleNearbyIds} />
-          </RevealSection>
-        </Suspense>
+        <NearbySection onShownIdsChange={handleNearbyIds} />
 
         {/* D. EXPLORE BY TECHNOLOGY */}
-        <Suspense fallback={<div className="my-8 h-40 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]/60" />}>
-          <RevealSection>
-            <TechCategoriesSection
-              activeDomain={selectedDomain}
-              onSelectCategory={handleSelectTechCategory}
-            />
-          </RevealSection>
-        </Suspense>
+        <TechCategoriesSection
+          activeDomain={selectedDomain}
+          onSelectCategory={handleSelectTechCategory}
+        />
 
         {/* E. ALL UPCOMING HACKATHONS */}
-        <Suspense fallback={<div className="my-8 h-48 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]/60" />}>
-          <RevealSection>
-            <ExploreSection
-              excludeIds={excludeFeaturedIds}
-              externalSearch={appliedSearch}
-              externalDomain={selectedDomain}
-              onDomainChange={setSelectedDomain}
-            />
-          </RevealSection>
-        </Suspense>
+        <ExploreSection
+          excludeIds={excludeFeaturedIds}
+          paused={featuredLoading}
+          externalSearch={appliedSearch}
+          externalDomain={selectedDomain}
+          onDomainChange={setSelectedDomain}
+        />
       </main>
     </div>
   );

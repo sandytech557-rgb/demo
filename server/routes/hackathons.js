@@ -245,7 +245,14 @@ router.get('/nearby', optionalAuth, async (req, res) => {
         query.$or = geoOr;
       }
 
-      const candidates = await Hackathon.find(query).select(LIST_PROJECTION).limit(100).lean();
+      const candidateLimit =
+        rawRadius === 'all' && !resolvedCity && !resolvedState && !resolvedPin ? 48 : 100;
+      const candidates = await Hackathon.find(query)
+        .select(LIST_PROJECTION)
+        .sort({ prizePoolAmount: -1, _id: 1 })
+        .limit(candidateLimit)
+        .maxTimeMS(3500)
+        .lean();
 
       const enriched = [];
 

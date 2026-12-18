@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -50,6 +50,25 @@ export default function NearbySection({ onShownIdsChange }) {
   const [error, setError] = useState('');
   const [nearbyPage, setNearbyPage] = useState(1);
   const NEARBY_PAGE_SIZE = 12;
+  const mapSlotRef = useRef(null);
+  const [shouldLoadMap, setShouldLoadMap] = useState(() => typeof IntersectionObserver === 'undefined');
+
+  useEffect(() => {
+    if (shouldLoadMap) return undefined;
+    const el = mapSlotRef.current;
+    if (!el) return undefined;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoadMap(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [shouldLoadMap]);
 
   const fetchNearby = useCallback(
     async ({ lat, lng, city, state, pinCode, radius = radiusKm, prize = minPrize, m = mode, evDate = eventDate }) => {
@@ -546,10 +565,14 @@ export default function NearbySection({ onShownIdsChange }) {
           </div>
         </div>
 
-        <div className="lg:col-span-7">
-          <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] lg:h-full min-h-[270px]" />}>
-            <NearbyMap userLocation={activeUserPoint} hackathons={data.hackathons} heightClass="h-72 lg:h-full min-h-[270px]" />
-          </Suspense>
+        <div ref={mapSlotRef} className="lg:col-span-7">
+          {shouldLoadMap ? (
+            <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] lg:h-full min-h-[270px]" />}>
+              <NearbyMap userLocation={activeUserPoint} hackathons={data.hackathons} heightClass="h-72 lg:h-full min-h-[270px]" />
+            </Suspense>
+          ) : (
+            <div className="h-72 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] lg:h-full min-h-[270px]" />
+          )}
         </div>
       </div>
 

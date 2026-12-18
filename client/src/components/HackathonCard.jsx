@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
@@ -75,9 +75,29 @@ function HackathonCard({
   };
 
   const isFeatured = variant === 'featured';
+  const cardRef = useRef(null);
+  const [shouldLoadImg, setShouldLoadImg] = useState(() => isFeatured || typeof IntersectionObserver === 'undefined');
+
+  useEffect(() => {
+    if (shouldLoadImg) return undefined;
+    const el = cardRef.current;
+    if (!el) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoadImg(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '450px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoadImg]);
 
   return (
     <article
+      ref={cardRef}
       onClick={() => {
         playSound('navClick');
         navigate(detailPath);
@@ -90,24 +110,16 @@ function HackathonCard({
     >
       {/* Event Banner (uniform full-width 16:9 container across all cards) */}
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#293047] bg-[#111827]">
-        {bannerUrl && !imgError ? (
+        {bannerUrl && !imgError && shouldLoadImg ? (
           isSquareMedia ? (
-            <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#0F172A] p-2.5">
-              {/* Subtle color-matched ambient background filling the remaining 16:9 space */}
-              <img
-                src={bannerUrl}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-                className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-2xl saturate-150"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-[#0F172A]/40" />
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[var(--bg-secondary)] p-2.5">
               <img
                 src={bannerUrl}
                 alt={hackathon.title}
-                loading="lazy"
+                loading={isFeatured ? 'eager' : 'lazy'}
                 decoding="async"
+                width={640}
+                height={360}
                 onLoad={(e) => {
                   const { naturalWidth, naturalHeight } = e.currentTarget;
                   if (naturalWidth && naturalHeight && naturalWidth / naturalHeight >= 1.35 && naturalWidth >= 360) {
@@ -118,15 +130,17 @@ function HackathonCard({
                   if (bannerUrl !== rawBannerUrl && rawBannerUrl) setBannerUrl(rawBannerUrl);
                   else setImgError(true);
                 }}
-                className="relative z-0 h-full w-full object-contain object-center drop-shadow-md transition duration-300 group-hover:scale-[1.03]"
+                className="relative z-0 h-full w-full object-contain object-center transition duration-300 group-hover:scale-[1.03]"
               />
             </div>
           ) : (
             <img
               src={bannerUrl}
               alt={hackathon.title}
-              loading="lazy"
+              loading={isFeatured ? 'eager' : 'lazy'}
               decoding="async"
+              width={640}
+              height={360}
               onLoad={(e) => {
                 const { naturalWidth, naturalHeight } = e.currentTarget;
                 if (naturalWidth && naturalHeight && (naturalWidth / naturalHeight < 1.35 || naturalWidth < 320)) {

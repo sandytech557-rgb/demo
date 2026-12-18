@@ -22,7 +22,7 @@ export default function RevealSection({ children, className = '', delayMs = 0 })
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.01, rootMargin: '140px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();

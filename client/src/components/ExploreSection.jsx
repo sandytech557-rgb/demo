@@ -20,7 +20,13 @@ const DOMAIN_OPTIONS = [
   'Competitive Programming',
 ];
 
-export default function ExploreSection({ excludeIds = [], externalSearch = '', externalDomain = 'all', onDomainChange }) {
+export default function ExploreSection({
+  excludeIds = [],
+  paused = false,
+  externalSearch = '',
+  externalDomain = 'all',
+  onDomainChange,
+}) {
   const { playSound } = useSound();
   const [search, setSearch] = useState(externalSearch);
   const [domain, setDomain] = useState(externalDomain);
@@ -113,6 +119,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
   }, [loading, result.page]);
 
   useEffect(() => {
+    if (paused) return undefined;
     const filterSig = JSON.stringify({
       search,
       domain,
@@ -139,6 +146,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
     const t = setTimeout(fetchExplore, 350);
     return () => clearTimeout(t);
   }, [
+    paused,
     fetchExplore,
     search,
     domain,
