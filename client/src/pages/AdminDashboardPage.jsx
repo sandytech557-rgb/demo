@@ -395,7 +395,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
+    <div className="flex min-h-[calc(100dvh-4rem)] w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
       {/* Header Bar */}
       <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-[#293047] bg-[#171E30] p-6 md:flex-row md:items-center">
         <div>

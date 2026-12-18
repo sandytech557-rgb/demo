@@ -418,11 +418,11 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
   }
 
   return (
-    <div className="flex w-full flex-1 flex-col overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
+    <div className="flex min-h-[calc(100dvh-4rem)] w-full flex-1 flex-col overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-1 flex-col gap-6 lg:flex-row lg:items-stretch">
         {/* SIDEBAR */}
         <aside className="w-full shrink-0 lg:w-64 xl:w-72">
-          <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-4 lg:sticky lg:top-24">
+          <div className="flex flex-col rounded-[16px] border border-[#293047] bg-[#171E30] p-4 lg:sticky lg:top-24 lg:min-h-[calc(100dvh-7rem)]">
             <div className="flex items-center gap-3 border-b border-[#293047] pb-4">
               <div className="hs-btn-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base font-extrabold">
                 {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
