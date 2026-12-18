@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install client dependencies & build
+        run: |
+          npm --prefix client ci --include=optional || npm --prefix client install --include=optional
+          npm --prefix client run build
+
+      - name: Install server dependencies & check syntax
+        run: |
+          npm --prefix server ci || npm --prefix server install
+          node --check server/app.js
+          node --check server/index.js
+          node --check server/routes/auth.js
+          node --check server/routes/hackathons.js
+          node --check server/routes/cron.js
+
+      - name: Check for accidentally committed secrets
+        run: |
+          if git ls-files | grep -qE '(^|/)\.env($|\.)'; then
+            echo "ERROR: .env file is tracked in git!"
+            exit 1
+          fi
+          echo "No .env files tracked."
