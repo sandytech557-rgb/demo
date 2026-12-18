@@ -415,7 +415,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
 
       {/* Numbered Pagination with Top Scroll Reset */}
       <Pagination
-        currentPage={result.page || page}
+        currentPage={page}
         totalPages={result.totalPages || 1}
         totalItems={result.total}
         pageSize={20}
