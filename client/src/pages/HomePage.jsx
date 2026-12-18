@@ -42,13 +42,12 @@ export default function HomePage() {
   const loadTop = useCallback(async () => {
     setFeaturedLoading(true);
     setFeaturedError('');
+    apiFetch('/hackathons/stats')
+      .then((statsRes) => setStats(statsRes))
+      .catch(() => {});
     try {
-      const [featRes, statsRes] = await Promise.all([
-        apiFetch('/hackathons/featured?limit=6'),
-        apiFetch('/hackathons/stats'),
-      ]);
+      const featRes = await apiFetch('/hackathons/featured?limit=6');
       setFeatured(featRes.hackathons || []);
-      setStats(statsRes);
     } catch (err) {
       setFeaturedError(err.message || 'Failed to load featured hackathons.');
     } finally {
