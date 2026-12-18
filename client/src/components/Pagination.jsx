@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { resetScrollToTop } from './ScrollManager';
+import { resetScrollToTop, resetSectionScrollTop } from './ScrollManager';
 
 function buildPageRange(currentPage, totalPages) {
   if (totalPages <= 7) {
@@ -41,12 +41,21 @@ export default function Pagination({
   pageSize,
   onPageChange,
   scrollToTop = true,
+  scrollTargetId = '',
   className = '',
 }) {
   if (!totalPages || totalPages <= 1) return null;
 
   const safeCurrent = Math.max(1, Math.min(Number(currentPage) || 1, totalPages));
   const items = buildPageRange(safeCurrent, totalPages);
+
+  const performScrollReset = () => {
+    if (scrollTargetId) {
+      resetSectionScrollTop(scrollTargetId);
+    } else {
+      resetScrollToTop();
+    }
+  };
 
   const handleSelect = (nextPage, event) => {
     if (nextPage < 1 || nextPage > totalPages || nextPage === safeCurrent) return;
@@ -55,12 +64,12 @@ export default function Pagination({
     }
     onPageChange(nextPage);
     if (scrollToTop) {
-      resetScrollToTop();
+      performScrollReset();
       requestAnimationFrame(() => {
-        resetScrollToTop();
+        performScrollReset();
       });
       setTimeout(() => {
-        resetScrollToTop();
+        performScrollReset();
       }, 60);
     }
   };

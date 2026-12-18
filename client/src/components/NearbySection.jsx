@@ -615,6 +615,7 @@ export default function NearbySection({ onShownIdsChange }) {
               totalPages={Math.max(1, Math.ceil(data.hackathons.length / NEARBY_PAGE_SIZE))}
               totalItems={data.hackathons.length}
               pageSize={NEARBY_PAGE_SIZE}
+              scrollTargetId="nearby"
               onPageChange={(nextPage) => setNearbyPage(nextPage)}
             />
           </>

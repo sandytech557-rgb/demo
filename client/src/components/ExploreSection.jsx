@@ -4,6 +4,7 @@ import { apiFetch } from '../utils/api';
 import { useSound } from '../context/SoundContext';
 import HackathonCard from './HackathonCard';
 import Pagination from './Pagination';
+import { resetSectionScrollTop } from './ScrollManager';
 
 const DOMAIN_OPTIONS = [
   'all',
@@ -100,6 +101,16 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
   ]);
 
   const prevFilterSigRef = useRef('');
+  const pendingPageScrollRef = useRef(false);
+
+  useEffect(() => {
+    if (!loading && pendingPageScrollRef.current) {
+      pendingPageScrollRef.current = false;
+      requestAnimationFrame(() => {
+        resetSectionScrollTop('explore');
+      });
+    }
+  }, [loading, result.page]);
 
   useEffect(() => {
     const filterSig = JSON.stringify({
@@ -413,13 +424,17 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
         )}
       </div>
 
-      {/* Numbered Pagination with Top Scroll Reset */}
+      {/* Numbered Pagination with Explore Section Top Scroll Reset */}
       <Pagination
         currentPage={page}
         totalPages={result.totalPages || 1}
         totalItems={result.total}
         pageSize={20}
-        onPageChange={(nextPage) => setPage(nextPage)}
+        scrollTargetId="explore"
+        onPageChange={(nextPage) => {
+          pendingPageScrollRef.current = true;
+          setPage(nextPage);
+        }}
       />
     </section>
   );

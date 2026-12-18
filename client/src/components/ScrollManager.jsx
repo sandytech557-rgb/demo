@@ -21,6 +21,27 @@ export function resetScrollToTop() {
     });
 }
 
+export function resetSectionScrollTop(targetId) {
+  if (!targetId) {
+    resetScrollToTop();
+    return;
+  }
+  const el = document.getElementById(targetId);
+  if (!el) {
+    resetScrollToTop();
+    return;
+  }
+  const headerEl = document.querySelector('header');
+  const headerHeight = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 64;
+  const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerHeight - 12);
+  try {
+    window.scrollTo({ top: targetY, left: 0, behavior: 'auto' });
+  } catch {
+    window.scrollTo(0, targetY);
+  }
+  window.scrollTo(0, targetY);
+}
+
 export default function ScrollManager() {
   const location = useLocation();
   const lastRouteKeyRef = useRef('');
