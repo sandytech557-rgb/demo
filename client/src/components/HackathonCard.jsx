@@ -9,7 +9,6 @@ import {
   Code2,
   MapPin,
   Navigation,
-  Sparkles,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -83,10 +82,10 @@ function HackathonCard({
         playSound('navClick');
         navigate(detailPath);
       }}
-      className={`card-optimize group relative flex h-full w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border bg-[#171E30] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] ${
+      className={`card-optimize group relative flex h-full w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-xl border bg-[#171E30] transition-colors duration-200 ${
         isFeatured
-          ? 'border-[#7049F5]/45 shadow-lg shadow-[#7049F5]/10 hover:border-[#7049F5] hover:shadow-[0_14px_34px_rgba(112,73,245,0.22)]'
-          : 'border-[#293047] shadow-md hover:border-[#7049F5]/65 hover:shadow-[0_12px_28px_rgba(112,73,245,0.16)]'
+          ? 'border-[#6366F1]/45 shadow-sm hover:border-[#6366F1]'
+          : 'border-[#293047] shadow-sm hover:border-[#6366F1]/60'
       }`}
     >
       {/* Event Banner (uniform full-width 16:9 container across all cards) */}
@@ -161,8 +160,7 @@ function HackathonCard({
         <div className="absolute left-3 right-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {hackathon.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
-                <Sparkles className="h-3 w-3" />
+              <span className="inline-flex items-center rounded-md bg-[#6366F1] px-2 py-0.5 text-[11px] font-semibold text-white">
                 Featured
               </span>
             )}

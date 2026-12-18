@@ -380,7 +380,7 @@ export default function Navbar() {
           {!user ? (
             <Link
               to="/auth"
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-[#7049F5]/20 transition hover:brightness-110"
+              className="flex items-center gap-1.5 rounded-lg bg-[#6366F1] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#5558E6]"
             >
               <LogIn className="h-3.5 w-3.5" />
               Login / Sign Up
@@ -579,7 +579,7 @@ export default function Navbar() {
                 <Link
                   to="/auth"
                   onClick={() => setMobileOpen(false)}
-                  className="block w-full rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2.5 text-center text-sm font-bold text-white"
+                  className="block w-full rounded-lg bg-[#6366F1] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#5558E6]"
                 >
                   Login / Sign Up
                 </Link>

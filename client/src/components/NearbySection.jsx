@@ -272,25 +272,24 @@ export default function NearbySection({ onShownIdsChange }) {
       : null;
 
   return (
-    <section id="nearby" className="scroll-mt-20 py-14">
+    <section id="nearby" className="scroll-mt-20 border-b border-[#293047] py-12">
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#398BFF]/30 bg-[#398BFF]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#398BFF]">
-            <MapPin className="h-3.5 w-3.5" />
-            Location Intelligence
-          </span>
-          <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#6366F1]">
+            02 · Regional Discovery
+          </p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
             Nearby Hackathons
           </h2>
           <p className="mt-1 text-sm text-[#94A3B8]">
-            Discover offline &amp; hybrid hackathons sorted by actual distance, with transparent nearby prize averages.
+            Offline and hybrid hackathons ordered by distance from your campus or selected city.
           </p>
         </div>
 
         <button
           type="button"
           onClick={detectBrowserLocation}
-          className="inline-flex items-center gap-2 self-start rounded-xl border border-[#398BFF]/40 bg-[#171E30] px-4 py-2.5 text-xs font-bold text-[#398BFF] transition hover:bg-[#202A40] md:self-auto"
+          className="inline-flex items-center gap-2 self-start rounded-lg border border-[#398BFF]/40 bg-[#171E30] px-4 py-2 text-xs font-semibold text-[#398BFF] transition hover:bg-[#202A40] md:self-auto"
         >
           <LocateFixed className="h-4 w-4" />
           {geoStatus === 'detecting' ? 'Detecting GPS...' : 'Detect My Location'}
@@ -298,7 +297,7 @@ export default function NearbySection({ onShownIdsChange }) {
       </div>
 
       {/* Controls Card */}
-      <div className="rounded-2xl border border-[#293047] bg-[#171E30] p-5 shadow-lg">
+      <div className="rounded-xl border border-[#293047] bg-[#171E30] p-5 shadow-sm">
         {geoStatus === 'prompt' && (
           <div className="mb-4 flex flex-col justify-between gap-3 rounded-xl border border-[#398BFF]/35 bg-[#398BFF]/10 px-4 py-3 text-xs text-sky-200 sm:flex-row sm:items-center">
             <div className="flex items-start gap-2.5">

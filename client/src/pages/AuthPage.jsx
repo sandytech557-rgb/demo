@@ -221,20 +221,20 @@ export default function AuthPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <div className="overflow-hidden rounded-2xl border border-[#293047] bg-[#171E30] shadow-2xl">
+      <div className="overflow-hidden rounded-xl border border-[#293047] bg-[#171E30] shadow-sm">
         {/* Header */}
-        <div className="border-b border-[#293047] bg-[#111827] px-6 py-8 text-center">
+        <div className="border-b border-[#293047] bg-[#111827] px-6 py-7 text-center">
           <div className="flex justify-center">
             <HackysyLogo size="lg" />
           </div>
-          <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">
+          <h1 className="mt-4 text-2xl font-bold text-[#F8FAFC]">
             {mode === 'login' ? 'Sign In to HACKYSY' : 'Create B.Tech Student Account'}
           </h1>
           <p className="mt-1 text-sm text-[#94A3B8]">
-            Save hackathons, track database-confirmed registrations, and discover nearby events.
+            Save hackathons, track registrations, and set your campus location.
           </p>
 
-          <div className="mx-auto mt-6 inline-flex rounded-xl border border-[#293047] bg-[#171E30] p-1">
+          <div className="mx-auto mt-5 inline-flex rounded-lg border border-[#293047] bg-[#171E30] p-1">
             <button
               type="button"
               onClick={() => {
@@ -242,9 +242,9 @@ export default function AuthPage() {
                 setMode('login');
                 setError('');
               }}
-              className={`flex items-center gap-1.5 rounded-lg px-5 py-2 text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 rounded-md px-5 py-2 text-xs font-semibold transition ${
                 mode === 'login'
-                  ? 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white shadow-sm'
+                  ? 'bg-[#6366F1] text-white'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -258,9 +258,9 @@ export default function AuthPage() {
                 setMode('register');
                 setError('');
               }}
-              className={`flex items-center gap-1.5 rounded-lg px-5 py-2 text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 rounded-md px-5 py-2 text-xs font-semibold transition ${
                 mode === 'register'
-                  ? 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white shadow-sm'
+                  ? 'bg-[#6366F1] text-white'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >

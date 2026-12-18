@@ -1,48 +1,47 @@
 import React from 'react';
-import {
-  Blocks,
-  Brain,
-  Cloud,
-  Cpu,
-  Database,
-  GitBranch,
-  Globe,
-  Radio,
-  ShieldAlert,
-  Smartphone,
-} from 'lucide-react';
 
 const TECH_CATEGORIES = [
-  { label: 'Artificial Intelligence', filter: 'AI/ML', icon: Brain, tag: 'GenAI & LLMs' },
-  { label: 'Machine Learning', filter: 'AI/ML', icon: Cpu, tag: 'Deep Learning & NLP' },
-  { label: 'Web Development', filter: 'Web Development', icon: Globe, tag: 'React, Next.js & APIs' },
-  { label: 'App Development', filter: 'App Development', icon: Smartphone, tag: 'Android, iOS & Flutter' },
-  { label: 'Data Science', filter: 'Data Science', icon: Database, tag: 'Analytics & Big Data' },
-  { label: 'Cybersecurity', filter: 'Cybersecurity', icon: ShieldAlert, tag: 'CTF & AppSec' },
-  { label: 'Blockchain', filter: 'Blockchain', icon: Blocks, tag: 'Web3 & Smart Contracts' },
-  { label: 'Cloud Computing', filter: 'Cloud', icon: Cloud, tag: 'AWS, GCP & DevOps' },
-  { label: 'Open Source', filter: 'Open Source', icon: GitBranch, tag: 'FOSS & Contributions' },
-  { label: 'IoT', filter: 'IoT', icon: Radio, tag: 'Embedded & Hardware' },
+  { label: 'Artificial Intelligence', filter: 'AI/ML', tag: 'GenAI & LLMs' },
+  { label: 'Machine Learning', filter: 'AI/ML', tag: 'Deep Learning & NLP' },
+  { label: 'Web Development', filter: 'Web Development', tag: 'React, Next.js & APIs' },
+  { label: 'App Development', filter: 'App Development', tag: 'Android, iOS & Flutter' },
+  { label: 'Data Science', filter: 'Data Science', tag: 'Analytics & Pipelines' },
+  { label: 'Cybersecurity', filter: 'Cybersecurity', tag: 'CTF & AppSec' },
+  { label: 'Blockchain', filter: 'Blockchain', tag: 'Web3 & Smart Contracts' },
+  { label: 'Cloud Computing', filter: 'Cloud', tag: 'AWS, GCP & DevOps' },
+  { label: 'Open Source', filter: 'Open Source', tag: 'FOSS Contributions' },
+  { label: 'IoT & Hardware', filter: 'IoT', tag: 'Embedded Systems' },
 ];
 
 export default function TechCategoriesSection({ activeDomain, onSelectCategory }) {
   return (
-    <section id="technologies" className="scroll-mt-20 border-b border-[#293047] py-14">
-      <div className="mb-8">
-        <span className="inline-flex items-center rounded-full border border-[#7049F5]/30 bg-[#7049F5]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-purple-300">
-          Curated CS Domains
-        </span>
-        <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
-          Explore by Technology
-        </h2>
-        <p className="mt-1 text-sm text-[#94A3B8]">
-          Select a B.Tech CSE track to filter live upcoming hackathons below.
-        </p>
+    <section id="technologies" className="scroll-mt-20 border-b border-[#293047] py-12">
+      <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#6366F1]">
+            03 · Domains
+          </p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
+            Browse by Engineering Track
+          </h2>
+          <p className="mt-1 text-sm text-[#94A3B8]">
+            Filter upcoming hackathons by technical specialization.
+          </p>
+        </div>
+        {activeDomain && activeDomain !== 'all' && (
+          <button
+            type="button"
+            onClick={() => onSelectCategory(activeDomain)}
+            className="self-start text-xs font-semibold text-[#6366F1] hover:underline sm:self-auto"
+          >
+            Clear active track ({activeDomain})
+          </button>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+      {/* Segmented hairline index instead of repetitive bouncy icon boxes */}
+      <div className="grid grid-cols-2 divide-x divide-y divide-[#293047] overflow-hidden rounded-xl border border-[#293047] bg-[#111827] sm:grid-cols-5">
         {TECH_CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
           const isSelected = activeDomain === cat.filter;
           return (
             <button
@@ -52,23 +51,18 @@ export default function TechCategoriesSection({ activeDomain, onSelectCategory }
                 onSelectCategory(cat.filter);
                 document.getElementById('explore')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+              aria-pressed={isSelected}
+              className={`group flex flex-col items-start px-4 py-3.5 text-left transition-colors ${
                 isSelected
-                  ? 'border-[#7049F5] bg-[#202A40] shadow-lg shadow-[#7049F5]/20'
-                  : 'border-[#293047] bg-[#171E30] hover:border-[#7049F5]/55 hover:bg-[#202A40]'
+                  ? 'bg-[#6366F1]/15 text-[#F8FAFC]'
+                  : 'bg-[#171E30]/60 hover:bg-[#202A40]'
               }`}
             >
-              <span
-                className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${
-                  isSelected
-                    ? 'border-[#7049F5]/50 bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-white'
-                    : 'border-[#293047] bg-[#111827] text-[#398BFF] group-hover:text-white'
-                }`}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-3 text-sm font-bold text-[#F8FAFC]">{cat.label}</h3>
-              <p className="mt-0.5 text-[11px] text-[#94A3B8]">{cat.tag}</p>
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[#F8FAFC]">{cat.label}</span>
+                {isSelected && <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" />}
+              </div>
+              <span className="mt-0.5 text-[11px] text-[#94A3B8]">{cat.tag}</span>
             </button>
           );
         })}

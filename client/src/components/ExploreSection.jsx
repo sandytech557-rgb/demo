@@ -120,22 +120,21 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
   };
 
   return (
-    <section id="explore" className="scroll-mt-20 py-14">
+    <section id="explore" className="scroll-mt-20 py-12">
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7049F5]/30 bg-[#7049F5]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-purple-300">
-            <Compass className="h-3.5 w-3.5" />
-            Complete Directory
-          </span>
-          <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#6366F1]">
+            04 · Full Directory
+          </p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
             All Upcoming Hackathons
           </h2>
           <p className="mt-1 text-sm text-[#94A3B8]">
-            Remaining verified competitions excluding already-featured hackathons, 20 per page.
+            Open competitions excluding featured listings above, paginated at 20 per request.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#293047] bg-[#171E30] p-1">
+        <div className="inline-flex rounded-lg border border-[#293047] bg-[#171E30] p-1">
           <button
             type="button"
             onClick={() => {
@@ -143,8 +142,8 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
               setArchived(false);
               setPage(1);
             }}
-            className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-              !archived ? 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white' : 'text-[#94A3B8] hover:text-white'
+            className={`rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+              !archived ? 'bg-[#6366F1] text-white' : 'text-[#94A3B8] hover:text-white'
             }`}
           >
             Upcoming &amp; Open
@@ -156,7 +155,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
               setArchived(true);
               setPage(1);
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+            className={`flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition ${
               archived ? 'bg-[#202A40] text-white' : 'text-[#94A3B8] hover:text-white'
             }`}
           >
@@ -167,7 +166,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
       </div>
 
       {/* Filters Card */}
-      <div className="rounded-2xl border border-[#293047] bg-[#171E30] p-4 shadow-lg">
+      <div className="rounded-xl border border-[#293047] bg-[#171E30] p-4 shadow-sm">
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           <div className="relative lg:col-span-2">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" />
