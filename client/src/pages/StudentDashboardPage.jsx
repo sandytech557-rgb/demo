@@ -390,15 +390,15 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
 
   if (authLoading) {
     return (
-      <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
-        <div className="h-72 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
+      <div className="flex w-full flex-1 flex-col px-4 py-8 sm:px-6 lg:px-8">
+        <div className="min-h-[320px] flex-1 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="w-full px-4 py-20 text-center sm:px-6 lg:px-10">
+      <div className="flex w-full flex-1 items-center justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
         <div className="mx-auto max-w-xl rounded-2xl border border-[#293047] bg-[#171E30] p-8 shadow-xl">
           <User className="mx-auto h-12 w-12 text-[#7049F5]" />
           <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">Student Workspace</h1>
@@ -418,8 +418,8 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
   }
 
   return (
-    <div className="w-full overflow-x-hidden px-4 py-8 sm:px-6 lg:px-10">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+    <div className="flex w-full flex-1 flex-col overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
+      <div className="flex flex-1 flex-col gap-6 lg:flex-row lg:items-stretch">
         {/* SIDEBAR */}
         <aside className="w-full shrink-0 lg:w-64 xl:w-72">
           <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-4 lg:sticky lg:top-24">
@@ -477,7 +477,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
         </aside>
 
         {/* MAIN WORKSPACE */}
-        <main className="min-w-0 flex-1 space-y-6">
+        <main className="flex min-w-0 flex-1 flex-col space-y-6">
           {dashError && activeTab !== 'saved' && activeTab !== 'explore' && (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
               <span className="flex items-center gap-2">
@@ -743,7 +743,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
 
           {/* EXPLORE TAB */}
           {activeTab === 'explore' && (
-            <div className="space-y-5">
+            <div className="flex flex-1 flex-col space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
                 <div>
                   <h1 className="text-xl font-extrabold text-[#F8FAFC]">Explore Verified Hackathons</h1>
@@ -763,7 +763,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   ))}
                 </div>
               ) : dashError ? (
-                <div className="rounded-[16px] border border-rose-500/35 bg-[#171E30] p-10 text-center">
+                <div className="flex min-h-[295px] flex-1 flex-col items-center justify-center rounded-[16px] border border-rose-500/35 bg-[#171E30] p-10 text-center">
                   <AlertCircle className="mx-auto h-10 w-10 text-rose-400" />
                   <p className="mt-3 text-base font-bold text-[#F8FAFC]">Could not load hackathons</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">{dashError}</p>
@@ -780,7 +780,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   </button>
                 </div>
               ) : exploreList.length === 0 ? (
-                <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-10 text-center">
+                <div className="flex min-h-[295px] flex-1 flex-col items-center justify-center rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-10 text-center">
                   <Compass className="mx-auto h-10 w-10 text-[#94A3B8]" />
                   <p className="mt-3 text-base font-bold text-[#F8FAFC]">No hackathons available right now</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">Check the full filter directory for additional tracks and modes.</p>
@@ -812,7 +812,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
 
           {/* SAVED HACKATHONS TAB */}
           {activeTab === 'saved' && (
-            <div className="space-y-5">
+            <div className="flex flex-1 flex-col space-y-5">
               <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
                 <h1 className="text-xl font-extrabold text-[#F8FAFC]">
                   {dashLoading || dashError ? 'Saved Hackathons' : `Saved Hackathons (${visibleSavedHackathons.length})`}
@@ -827,7 +827,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   ))}
                 </div>
               ) : dashError ? (
-                <div className="rounded-[16px] border border-rose-500/35 bg-[#171E30] p-10 text-center">
+                <div className="flex min-h-[295px] flex-1 flex-col items-center justify-center rounded-[16px] border border-rose-500/35 bg-[#171E30] p-10 text-center">
                   <AlertCircle className="mx-auto h-10 w-10 text-rose-400" />
                   <p className="mt-3 text-base font-bold text-[#F8FAFC]">Failed to load saved hackathons</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">{dashError}</p>
@@ -844,7 +844,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   </button>
                 </div>
               ) : visibleSavedHackathons.length === 0 ? (
-                <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
+                <div className="flex min-h-[295px] flex-1 flex-col items-center justify-center rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
                   <Bookmark className="mx-auto h-10 w-10 text-[#6366F1]" />
                   <p className="mt-3 text-base font-bold text-[#F8FAFC]">No saved hackathons yet</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">
@@ -885,7 +885,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
 
           {/* MY REGISTRATIONS TAB */}
           {activeTab === 'registrations' && (
-            <div className="space-y-4">
+            <div className="flex flex-1 flex-col space-y-4">
               <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
                 <h1 className="text-xl font-extrabold text-[#F8FAFC]">
                   My Registrations ({registeredOnlyCount} Confirmed{linkVisitedCount > 0 ? ` • ${linkVisitedCount} Link Visited` : ''})
@@ -902,7 +902,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   ))}
                 </div>
               ) : registrations.length === 0 ? (
-                <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
+                <div className="flex min-h-[295px] flex-1 flex-col items-center justify-center rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
                   <ClipboardCheck className="mx-auto h-10 w-10 text-[#94A3B8]" />
                   <p className="mt-3 text-base font-bold text-[#F8FAFC]">No registrations recorded yet</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">
@@ -1036,7 +1036,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
 
           {/* NOTIFICATIONS TAB */}
           {activeTab === 'notifications' && (
-            <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-6">
+            <div className="flex flex-1 flex-col rounded-[16px] border border-[#293047] bg-[#171E30] p-6">
               <h1 className="text-xl font-extrabold text-[#F8FAFC]">Notifications &amp; Deadline Alerts</h1>
               <p className="mt-0.5 text-xs text-[#94A3B8]">
                 Generated directly from your saved hackathons closing within 7 days and tracked registrations.
@@ -1049,7 +1049,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   ))}
                 </div>
               ) : notifications.length === 0 ? (
-                <div className="mt-8 rounded-xl border border-dashed border-[#293047] bg-[#111827] p-8 text-center">
+                <div className="mt-6 flex min-h-[295px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#293047] bg-[#111827] p-8 text-center">
                   <Bell className="mx-auto h-9 w-9 text-[#94A3B8]" />
                   <p className="mt-2 text-sm font-bold text-[#F8FAFC]">All caught up</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">No closing-soon deadlines or new alerts right now.</p>

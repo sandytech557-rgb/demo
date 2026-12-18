@@ -395,7 +395,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="w-full px-4 py-8 sm:px-6 lg:px-10">
+    <div className="flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
       {/* Header Bar */}
       <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-[#293047] bg-[#171E30] p-6 md:flex-row md:items-center">
         <div>
@@ -473,7 +473,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Workspace Grid: Sidebar + Active View */}
-      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="mt-6 flex flex-1 flex-col gap-6 lg:flex-row lg:items-stretch">
         <aside className="w-full shrink-0 lg:w-64 xl:w-72">
           <nav className="flex gap-1.5 overflow-x-auto rounded-[16px] border border-[#293047] bg-[#171E30] p-3 lg:sticky lg:top-24 lg:flex-col">
             {SIDEBAR_TABS.map((item) => {
@@ -505,7 +505,7 @@ export default function AdminDashboardPage() {
           </nav>
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
           {/* OVERVIEW & ANALYTICS TAB */}
           {tab === 'analytics' && (
             <div className="space-y-6">
