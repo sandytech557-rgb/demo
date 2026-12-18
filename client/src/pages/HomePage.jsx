@@ -42,11 +42,21 @@ export default function HomePage() {
   const loadTop = useCallback(async () => {
     setFeaturedLoading(true);
     setFeaturedError('');
-    apiFetch('/hackathons/stats')
+    const prewarm = typeof window !== 'undefined' ? window.__hsPrewarm : null;
+    if (typeof window !== 'undefined' && window.__hsPrewarm) {
+      window.__hsPrewarm = null;
+    }
+
+    (prewarm?.stats
+      ? prewarm.stats.then((data) => data || apiFetch('/hackathons/stats'))
+      : apiFetch('/hackathons/stats')
+    )
       .then((statsRes) => setStats(statsRes))
       .catch(() => {});
+
     try {
-      const featRes = await apiFetch('/hackathons/featured?limit=6');
+      const preFeat = prewarm?.featured ? await prewarm.featured : null;
+      const featRes = preFeat || (await apiFetch('/hackathons/featured?limit=6'));
       setFeatured(featRes.hackathons || []);
     } catch (err) {
       setFeaturedError(err.message || 'Failed to load featured hackathons.');

@@ -53,26 +53,29 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173,http://
   .map((s) => s.trim())
   .filter(Boolean);
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (
-        !origin ||
-        allowedOrigins.includes(origin) ||
-        origin.endsWith('.pages.dev') ||
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-      ) {
-        return callback(null, true);
-      }
-      const corsErr = new Error('Origin not allowed by CORS');
-      corsErr.status = 403;
-      return callback(corsErr);
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
+const corsMiddleware = cors({
+  origin(origin, callback) {
+    if (
+      !origin ||
+      allowedOrigins.includes(origin) ||
+      origin.endsWith('.pages.dev') ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+    ) {
+      return callback(null, true);
+    }
+    const corsErr = new Error('Origin not allowed by CORS');
+    corsErr.status = 403;
+    return callback(corsErr);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+});
+
+app.use((req, res, next) => {
+  if (!req.headers.origin) return next();
+  return corsMiddleware(req, res, next);
+});
 
 app.use(compression({ threshold: 1024 }));
 app.use(cookieParser());

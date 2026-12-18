@@ -97,7 +97,9 @@ router.get('/stats', async (_req, res) => {
     });
 
     res.set('X-Cache', hit ? 'HIT' : 'MISS');
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+    res.set('CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    res.set('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
     res.json(value);
   } catch (err) {
     return handleRouteError(res, err, 'Unable to load hackathon data right now.');
@@ -130,7 +132,9 @@ router.get('/featured', optionalAuth, async (req, res) => {
     });
 
     res.set('X-Cache', hit ? 'HIT' : 'MISS');
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+    res.set('CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    res.set('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
     res.json(value);
   } catch (err) {
     return handleRouteError(res, err, 'Unable to load hackathon data right now.');
@@ -347,7 +351,13 @@ router.get('/nearby', optionalAuth, async (req, res) => {
     });
 
     res.set('X-Cache', hit ? 'HIT' : 'MISS');
-    res.set('Cache-Control', req.user ? 'private, no-store' : 'public, max-age=45, s-maxage=180, stale-while-revalidate=300');
+    if (req.user) {
+      res.set('Cache-Control', 'private, no-store');
+    } else {
+      res.set('Cache-Control', 'public, max-age=45, s-maxage=300, stale-while-revalidate=3600');
+      res.set('CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+      res.set('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    }
     res.json({
       ...value,
       referenceSource,
@@ -502,7 +512,9 @@ async function listExploreHackathons(req, res) {
     });
 
     res.set('X-Cache', hit ? 'HIT' : 'MISS');
-    res.set('Cache-Control', 'public, max-age=30, s-maxage=180, stale-while-revalidate=300');
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=300, stale-while-revalidate=3600');
+    res.set('CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    res.set('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
     res.json(value);
   } catch (err) {
     return handleRouteError(res, err, 'Unable to load hackathon data right now.');

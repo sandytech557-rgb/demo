@@ -22,7 +22,7 @@ async function initServerless(req) {
 function hasSessionTokenHeader(req) {
   const cookieHeader = String(req?.headers?.cookie || '');
   const authHeader = String(req?.headers?.authorization || '');
-  return cookieHeader.includes('hacksphere_token=') || authHeader.startsWith('Bearer ');
+  return cookieHeader.includes('hs_session=') || authHeader.startsWith('Bearer ');
 }
 
 export default async function handler(req, res) {
