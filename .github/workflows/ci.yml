@@ -35,8 +35,8 @@ jobs:
 
       - name: Check for accidentally committed secrets
         run: |
-          if git ls-files | grep -qE '(^|/)\.env($|\.)'; then
+          if git ls-files | grep -vE '\.example$' | grep -qE '(^|/)\.env($|\.)'; then
             echo "ERROR: .env file is tracked in git!"
             exit 1
           fi
-          echo "No .env files tracked."
+          echo "No secret .env files tracked."
