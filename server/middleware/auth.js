@@ -3,6 +3,9 @@ import { User } from '../models/User.js';
 import { appCache } from '../utils/cache.js';
 
 export const JWT_SECRET = process.env.JWT_SECRET || 'hacksphere-dev-jwt-secret-change-in-prod';
+if ((process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') && !process.env.JWT_SECRET) {
+  console.warn('[Security] JWT_SECRET environment variable is not set in production! Set a high-entropy secret immediately.');
+}
 export const SESSION_COOKIE_NAME = 'hs_session';
 
 export function isHttpsRequest(req) {

@@ -13,13 +13,27 @@ const inputCls =
   'mt-1 w-full rounded-xl border border-[#293047] bg-[#111827] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder-[#94A3B8]/60 outline-none transition focus:border-[#7049F5]';
 const labelCls = 'text-xs font-semibold text-[#94A3B8]';
 
+function sanitizeClientNextPath(rawNext) {
+  const next = String(rawNext || '/')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim();
+  if (!/^\/(?![/\\])/.test(next) || next.includes('\\')) return '/';
+  try {
+    const parsed = new URL(next, window.location.origin);
+    if (parsed.origin !== window.location.origin) return '/';
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return '/';
+  }
+}
+
 export default function AuthPage() {
   const { login, register } = useAuth();
   const { playSound } = useSound();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = sanitizeClientNextPath(searchParams.get('next'));
   const tabParam = searchParams.get('tab') || searchParams.get('mode');
   const oauthError = searchParams.get('oauth_error') || '';
 
@@ -220,8 +234,8 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <div className="overflow-hidden rounded-xl border border-[#293047] bg-[#171E30] shadow-sm">
+    <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-[#293047] bg-[#171E30] shadow-sm">
         {/* Header */}
         <div className="border-b border-[#293047] bg-[#111827] px-6 py-7 text-center">
           <div className="flex justify-center">
@@ -336,7 +350,7 @@ export default function AuthPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] py-3 text-sm font-bold text-white shadow-lg shadow-[#7049F5]/20 transition hover:brightness-110 disabled:opacity-60"
+                className="hs-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {submitting ? 'Signing In...' : 'Login to HACKYSY'}
@@ -563,7 +577,7 @@ export default function AuthPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] py-3 text-sm font-bold text-white shadow-lg shadow-[#7049F5]/20 transition hover:brightness-110 disabled:opacity-60"
+                  className="hs-btn-primary w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
                 >
                   {submitting ? 'Creating Student Account...' : 'Create B.Tech Student Account'}
                 </button>

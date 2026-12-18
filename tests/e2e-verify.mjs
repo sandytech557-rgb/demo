@@ -173,22 +173,28 @@ async function main() {
     const saveRes = await api(`/api/student/saved/${targetHack._id}`, { method: 'POST', token: stoken });
     if (saveRes.status !== 200 || !saveRes.json.saved) throw new Error('Save failed');
 
-    const reg1 = await api(`/api/student/registrations/${targetHack._id}`, {
+    const reg1 = await api(`/api/student/registrations/${targetHack._id}/self-report`, {
       method: 'POST',
       token: stoken,
-      body: { status: 'registered', teamName: 'Alpha' },
+      body: { confirmed: true, teamName: 'Alpha' },
     });
-    const reg2 = await api(`/api/student/registrations/${targetHack._id}`, {
+    const reg2 = await api(`/api/student/registrations/${targetHack._id}/self-report`, {
       method: 'POST',
       token: stoken,
-      body: { status: 'registered', teamName: 'Alpha' },
+      body: { confirmed: true, teamName: 'Alpha' },
     });
     const regPut = await api(`/api/student/registrations/${targetHack._id}`, {
       method: 'PUT',
       token: stoken,
-      body: { status: 'participating', teamName: 'Alpha' },
+      body: { progressStage: 'participating', teamName: 'Alpha' },
     });
-    if (reg1.status !== 201 || reg2.status !== 409 || regPut.status !== 200 || regPut.json.registration.status !== 'participating') {
+    if (
+      reg1.status !== 201 ||
+      reg2.status !== 409 ||
+      regPut.status !== 200 ||
+      regPut.json.registration.status !== 'self_reported' ||
+      regPut.json.registration.progressStage !== 'participating'
+    ) {
       throw new Error(`Registration status check failed: reg1=${reg1.status}, reg2=${reg2.status}, put=${regPut.status}`);
     }
 
@@ -233,15 +239,15 @@ async function main() {
     });
     createdHackathonIds.push(branchOnlyCreate.json.hackathon._id);
 
-    const regExpiredAttempt = await api(`/api/student/registrations/${expiredCreate.json.hackathon._id}`, {
+    const regExpiredAttempt = await api(`/api/student/registrations/${expiredCreate.json.hackathon._id}/self-report`, {
       method: 'POST',
       token: stoken,
-      body: { status: 'registered' },
+      body: { confirmed: true },
     });
-    const regIneligibleAttempt = await api(`/api/student/registrations/${branchOnlyCreate.json.hackathon._id}`, {
+    const regIneligibleAttempt = await api(`/api/student/registrations/${branchOnlyCreate.json.hackathon._id}/self-report`, {
       method: 'POST',
       token: stoken,
-      body: { status: 'registered' },
+      body: { confirmed: true },
     });
     if (regExpiredAttempt.status !== 400 || regIneligibleAttempt.status !== 403) {
       throw new Error(
@@ -262,6 +268,41 @@ async function main() {
     }
     if (bfStatuses[5] !== 429) throw new Error(`Brute-force lockout failed: ${bfStatuses}`);
     console.log('[PASS] Brute-force lockout verified:', bfStatuses);
+
+    // 9. SSRF / Malformed ID / Regional Hub Location Coverage
+    const badPortalDoc = await Hackathon.create({
+      title: `SSRF Test ${testSuffix}`,
+      slug: `ssrf-test-${testSuffix}`,
+      description: 'Security SSRF validation test hackathon.',
+      organizerName: 'Security Test Org',
+      sourcePlatform: 'manual',
+      sourceUrl: 'https://example.com',
+      officialRegistrationUrl: 'http://127.0.0.1:8080/admin-secret',
+      verified: true,
+      mode: 'online',
+      status: 'open',
+      isArchived: false,
+    });
+    createdHackathonIds.push(badPortalDoc._id);
+    const ssrfRes = await api(`/api/hackathons/${badPortalDoc._id}/portal-check`);
+    if (ssrfRes.status !== 200 || ssrfRes.json.valid !== false || ssrfRes.json.reachable !== false) {
+      throw new Error(`SSRF portal check failed: ${JSON.stringify(ssrfRes.json)}`);
+    }
+
+    const hamirpurLoc = await api('/api/location/resolve?city=Hamirpur&state=Himachal%20Pradesh');
+    if (hamirpurLoc.status !== 200 || Math.abs(hamirpurLoc.json.location?.lat - 31.6862) > 0.2) {
+      throw new Error(`Hamirpur location lookup failed: ${JSON.stringify(hamirpurLoc.json)}`);
+    }
+
+    const badAdminPut = await api('/api/admin/hackathons/not-an-object-id', {
+      method: 'PUT',
+      token: atoken,
+      body: { title: 'Test' },
+    });
+    if (badAdminPut.status !== 400) {
+      throw new Error(`Invalid ObjectId should return 400, got ${badAdminPut.status}`);
+    }
+    console.log('[PASS] SSRF portal guard, Hamirpur hub coords, and sanitized 400 controller validation');
   } finally {
     // Clean up ONLY synthetic test entities created above (preserve all existing data)
     if (createdUserIds.length > 0) {

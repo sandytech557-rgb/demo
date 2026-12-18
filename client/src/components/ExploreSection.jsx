@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Archive, Compass, Filter, RotateCcw, Search } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useSound } from '../context/SoundContext';
 import HackathonCard from './HackathonCard';
+import Pagination from './Pagination';
 
 const DOMAIN_OPTIONS = [
   'all',
@@ -98,10 +99,49 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
     excludeIds,
   ]);
 
+  const prevFilterSigRef = useRef('');
+
   useEffect(() => {
+    const filterSig = JSON.stringify({
+      search,
+      domain,
+      minPrize,
+      deadlineBefore,
+      locationFilter,
+      mode,
+      organizerType,
+      difficulty,
+      level,
+      sort,
+      archived,
+      excludeIds,
+    });
+    const isInitialOrPageOnly =
+      !prevFilterSigRef.current || prevFilterSigRef.current === filterSig;
+    prevFilterSigRef.current = filterSig;
+
+    if (isInitialOrPageOnly) {
+      fetchExplore();
+      return undefined;
+    }
+
     const t = setTimeout(fetchExplore, 350);
     return () => clearTimeout(t);
-  }, [fetchExplore]);
+  }, [
+    fetchExplore,
+    search,
+    domain,
+    minPrize,
+    deadlineBefore,
+    locationFilter,
+    mode,
+    organizerType,
+    difficulty,
+    level,
+    sort,
+    archived,
+    excludeIds,
+  ]);
 
   const resetFilters = () => {
     setSearch('');
@@ -156,7 +196,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
               setPage(1);
             }}
             className={`flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition ${
-              archived ? 'bg-[#202A40] text-white' : 'text-[#94A3B8] hover:text-white'
+              archived ? 'bg-[#6366F1] text-white' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             <Archive className="h-3.5 w-3.5" />
@@ -331,7 +371,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
       {/* Grid */}
       <div className="mt-4">
         {loading ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="h-80 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] p-5">
                 <div className="h-24 rounded-xl bg-[#202A40]" />
@@ -359,13 +399,13 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-4 rounded-xl bg-[#7049F5] px-4 py-2 text-xs font-bold text-white"
+              className="hs-btn-primary mt-4 rounded-xl px-4 py-2 text-xs font-bold"
             >
               Reset All Filters
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {result.hackathons.map((h) => (
               <HackathonCard key={h._id} hackathon={h} />
             ))}
@@ -373,30 +413,14 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
         )}
       </div>
 
-      {/* Pagination */}
-      {result.totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-xl border border-[#293047] bg-[#171E30] px-4 py-2 text-xs font-bold text-[#F8FAFC] transition hover:bg-[#202A40] disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <span className="text-xs font-semibold text-[#94A3B8]">
-            Page <strong className="text-[#F8FAFC]">{result.page}</strong> of {result.totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= result.totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-xl border border-[#293047] bg-[#171E30] px-4 py-2 text-xs font-bold text-[#F8FAFC] transition hover:bg-[#202A40] disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      )}
+      {/* Numbered Pagination with Top Scroll Reset */}
+      <Pagination
+        currentPage={result.page || page}
+        totalPages={result.totalPages || 1}
+        totalItems={result.total}
+        pageSize={20}
+        onPageChange={(nextPage) => setPage(nextPage)}
+      />
     </section>
   );
 }

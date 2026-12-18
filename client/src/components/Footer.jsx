@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Github, Globe, Mail, ShieldCheck, X } from 'lucide-react';
 import HackysyLogo from './HackysyLogo';
@@ -21,9 +21,18 @@ const MODAL_CONTENT = {
 export default function Footer() {
   const [infoModal, setInfoModal] = useState(null);
 
+  useEffect(() => {
+    if (!infoModal) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setInfoModal(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [infoModal]);
+
   return (
-    <footer id="about" className="mt-20 border-t border-[#293047] bg-[#111827] text-[#94A3B8]">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer id="about" className="mt-auto w-full border-t border-[#293047] bg-[#111827] text-[#94A3B8]">
+      <div className="w-full px-4 py-12 sm:px-6 lg:px-10">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <HackysyLogo size="sm" />
@@ -113,12 +122,23 @@ export default function Footer() {
       </div>
 
       {infoModal && MODAL_CONTENT[infoModal] && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="footer-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInfoModal(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
           <div className="w-full max-w-md rounded-2xl border border-[#293047] bg-[#171E30] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#293047] pb-3">
-              <h3 className="text-base font-bold text-[#F8FAFC]">{MODAL_CONTENT[infoModal].title}</h3>
+              <h3 id="footer-modal-title" className="text-base font-bold text-[#F8FAFC]">
+                {MODAL_CONTENT[infoModal].title}
+              </h3>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setInfoModal(null)}
                 className="rounded-lg p-1 text-[#94A3B8] hover:bg-[#202A40] hover:text-white"
               >

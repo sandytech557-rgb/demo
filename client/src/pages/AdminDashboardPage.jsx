@@ -23,8 +23,12 @@ import { apiFetch } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
-import { formatDate, formatINR } from '../utils/format';
+import { formatDate, formatINR, getRegistrationStateMeta } from '../utils/format';
 import AnimatedCounter from '../components/AnimatedCounter';
+import { resetScrollToTop } from '../components/ScrollManager';
+import Pagination from '../components/Pagination';
+
+const ADMIN_PAGE_SIZE = 15;
 
 const EMPTY_FORM = {
   title: '',
@@ -94,7 +98,7 @@ function AnalyticsBarCard({ title, rows, emptyLabel }) {
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#111827]">
                   <div
-                    className="animate-bar-grow h-full rounded-full bg-gradient-to-r from-[#7049F5] to-[#398BFF]"
+                    className="animate-bar-grow h-full rounded-full bg-[var(--accent-primary)]"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -122,6 +126,9 @@ export default function AdminDashboardPage() {
 
   const [search, setSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [hackPage, setHackPage] = useState(1);
+  const [userPage, setUserPage] = useState(1);
+  const [regPage, setRegPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [modalSaving, setModalSaving] = useState(false);
@@ -361,7 +368,7 @@ export default function AdminDashboardPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
         <div className="h-64 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
       </div>
     );
@@ -369,8 +376,8 @@ export default function AdminDashboardPage() {
 
   if (!user || user.role !== 'admin') {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <div className="rounded-2xl border border-[#293047] bg-[#171E30] p-8 shadow-xl">
+      <div className="w-full px-4 py-20 text-center sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-xl rounded-2xl border border-[#293047] bg-[#171E30] p-8 shadow-xl">
           <ShieldCheck className="mx-auto h-12 w-12 text-[#7049F5]" />
           <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">Admin Authorization Required</h1>
           <p className="mt-2 text-sm text-[#94A3B8]">
@@ -378,7 +385,7 @@ export default function AdminDashboardPage() {
           </p>
           <Link
             to="/auth?next=/admin"
-            className="mt-6 inline-block rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-6 py-3 text-sm font-bold text-white"
+            className="hs-btn-primary mt-6 inline-block rounded-xl px-6 py-3 text-sm font-bold"
           >
             Go to Login
           </Link>
@@ -388,7 +395,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-10">
       {/* Header Bar */}
       <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-[#293047] bg-[#171E30] p-6 md:flex-row md:items-center">
         <div>
@@ -422,7 +429,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#7049F5]/20 hover:brightness-110"
+            className="hs-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
           >
             <Plus className="h-4 w-4" />
             Add Hackathon
@@ -439,8 +446,8 @@ export default function AdminDashboardPage() {
       {syncReport && (
         <div className="mt-4 rounded-xl border border-[#22C55E]/30 bg-[#22C55E]/10 p-4 text-xs text-[#22C55E]">
           Sync Complete — Devpost: {syncReport.sources?.devpost?.fetched || 0}, Unstop:{' '}
-          {syncReport.sources?.unstop?.fetched || 0}, Devfolio: {syncReport.sources?.devfolio?.fetched || 0}, MLH:{' '}
-          {syncReport.sources?.mlh?.fetched || 0} (Expired marked: {syncReport.expiredMarked || 0}).
+          {syncReport.sources?.unstop?.fetched || 0}, Devfolio: {syncReport.sources?.devfolio?.fetched || 0}, HackerEarth:{' '}
+          {syncReport.sources?.hackerearth?.fetched || 0} (Expired marked: {syncReport.expiredMarked || 0}).
         </div>
       )}
 
@@ -466,8 +473,8 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Workspace Grid: Sidebar + Active View */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-12">
-        <aside className="min-w-0 lg:col-span-3">
+      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+        <aside className="w-full shrink-0 lg:w-64 xl:w-72">
           <nav className="flex gap-1.5 overflow-x-auto rounded-[16px] border border-[#293047] bg-[#171E30] p-3 lg:sticky lg:top-24 lg:flex-col">
             {SIDEBAR_TABS.map((item) => {
               const Icon = item.icon;
@@ -479,10 +486,14 @@ export default function AdminDashboardPage() {
                   onClick={() => {
                     playSound('toggle');
                     setTab(item.id);
+                    setHackPage(1);
+                    setUserPage(1);
+                    setRegPage(1);
+                    resetScrollToTop();
                   }}
                   className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition ${
                     active
-                      ? 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white shadow-md shadow-[#7049F5]/20'
+                      ? 'hs-btn-primary'
                       : 'text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -494,7 +505,7 @@ export default function AdminDashboardPage() {
           </nav>
         </aside>
 
-        <div className="min-w-0 lg:col-span-9">
+        <div className="min-w-0 flex-1">
           {/* OVERVIEW & ANALYTICS TAB */}
           {tab === 'analytics' && (
             <div className="space-y-6">
@@ -532,7 +543,10 @@ export default function AdminDashboardPage() {
                   <input
                     type="text"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setHackPage(1);
+                    }}
                     placeholder="Filter hackathons by title, organizer, city..."
                     className="w-full rounded-xl border border-[#293047] bg-[#171E30] py-2 pl-9 pr-3 text-xs text-[#F8FAFC] placeholder-[#94A3B8] outline-none focus:border-[#7049F5]"
                   />
@@ -560,7 +574,9 @@ export default function AdminDashboardPage() {
                         </td>
                       </tr>
                     ) : (
-                      hackathons.map((h) => (
+                      hackathons
+                        .slice((hackPage - 1) * ADMIN_PAGE_SIZE, hackPage * ADMIN_PAGE_SIZE)
+                        .map((h) => (
                         <tr key={h._id} className="transition hover:bg-[#202A40]/60">
                           <td className="px-4 py-3">
                             <Link
@@ -641,6 +657,13 @@ export default function AdminDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={hackPage}
+                totalPages={Math.max(1, Math.ceil(hackathons.length / ADMIN_PAGE_SIZE))}
+                totalItems={hackathons.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setHackPage(nextPage)}
+              />
             </div>
           )}
 
@@ -653,7 +676,10 @@ export default function AdminDashboardPage() {
                   <input
                     type="text"
                     value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
+                    onChange={(e) => {
+                      setUserSearch(e.target.value);
+                      setUserPage(1);
+                    }}
                     placeholder="Search students by name, email, college, branch..."
                     className="w-full rounded-xl border border-[#293047] bg-[#171E30] py-2 pl-9 pr-3 text-xs text-[#F8FAFC] placeholder-[#94A3B8] outline-none focus:border-[#7049F5]"
                   />
@@ -680,7 +706,9 @@ export default function AdminDashboardPage() {
                         </td>
                       </tr>
                     ) : (
-                      usersList.map((u) => (
+                      usersList
+                        .slice((userPage - 1) * ADMIN_PAGE_SIZE, userPage * ADMIN_PAGE_SIZE)
+                        .map((u) => (
                         <tr key={u._id} className="hover:bg-[#202A40]/60">
                           <td className="px-4 py-3">
                             <p className="font-bold text-[#F8FAFC]">{u.fullName}</p>
@@ -710,11 +738,19 @@ export default function AdminDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={userPage}
+                totalPages={Math.max(1, Math.ceil(usersList.length / ADMIN_PAGE_SIZE))}
+                totalItems={usersList.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setUserPage(nextPage)}
+              />
             </div>
           )}
 
           {/* REGISTRATIONS TAB */}
           {tab === 'registrations' && (
+            <div className="space-y-4">
             <div className="overflow-x-auto rounded-[16px] border border-[#293047] bg-[#171E30]">
               <table className="min-w-full divide-y divide-[#293047] text-left text-xs">
                 <thead className="bg-[#111827] font-bold uppercase text-[#94A3B8]">
@@ -735,37 +771,52 @@ export default function AdminDashboardPage() {
                       </td>
                     </tr>
                   ) : (
-                    registrations.map((r) => (
-                      <tr key={r._id} className="hover:bg-[#202A40]/60">
-                        <td className="px-4 py-3">
-                          <p className="font-bold text-[#F8FAFC]">{r.userId?.fullName}</p>
-                          <p className="text-[#94A3B8]">{r.userId?.email}</p>
-                        </td>
-                        <td className="px-4 py-3 text-[#94A3B8]">
-                          {r.userId?.collegeName || '—'} ({r.userId?.branch})
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-[#F8FAFC]">{r.hackathonId?.title}</td>
-                        <td className="px-4 py-3">
-                          <span className="rounded-full bg-[#22C55E]/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#22C55E]">
-                            {r.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-[#94A3B8]">{formatDate(r.registeredAt)}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteReg(r._id)}
-                            className="rounded-lg border border-rose-500/30 p-1.5 text-rose-400 hover:bg-rose-500/15"
-                            title="Delete registration"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    registrations
+                      .slice((regPage - 1) * ADMIN_PAGE_SIZE, regPage * ADMIN_PAGE_SIZE)
+                      .map((r) => {
+                      const meta = getRegistrationStateMeta(r);
+                      return (
+                        <tr key={r._id} className="hover:bg-[#202A40]/60">
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-[#F8FAFC]">{r.userId?.fullName}</p>
+                            <p className="text-[#94A3B8]">{r.userId?.email}</p>
+                          </td>
+                          <td className="px-4 py-3 text-[#94A3B8]">
+                            {r.userId?.collegeName || '—'} ({r.userId?.branch})
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-[#F8FAFC]">{r.hackathonId?.title}</td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeCls}`}>
+                              {meta.label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-[#94A3B8]">
+                            {formatDate(r.selfReportedAt || r.registeredAt || r.lastVisitedAt || r.updatedAt)}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteReg(r._id)}
+                              className="rounded-lg border border-rose-500/30 p-1.5 text-rose-400 hover:bg-rose-500/15"
+                              title="Delete registration"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
+            </div>
+            <Pagination
+              currentPage={regPage}
+              totalPages={Math.max(1, Math.ceil(registrations.length / ADMIN_PAGE_SIZE))}
+              totalItems={registrations.length}
+              pageSize={ADMIN_PAGE_SIZE}
+              onPageChange={(nextPage) => setRegPage(nextPage)}
+            />
             </div>
           )}
 
@@ -868,7 +919,7 @@ export default function AdminDashboardPage() {
 
       {/* ADD / EDIT HACKATHON MODAL */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="animate-modal-in max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#293047] bg-[#171E30] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#293047] pb-4">
               <h2 className="text-lg font-extrabold text-[#F8FAFC]">
@@ -1098,7 +1149,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="submit"
                   disabled={modalSaving}
-                  className="rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-6 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#7049F5]/20 hover:brightness-110 disabled:opacity-60"
+                  className="hs-btn-primary rounded-xl px-6 py-2.5 text-xs font-bold disabled:opacity-60"
                 >
                   {modalSaving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Hackathon'}
                 </button>

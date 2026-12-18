@@ -4,8 +4,37 @@ export function isValidEmail(email = '') {
 
 export function isValidHttpUrl(url = '') {
   try {
-    const parsed = new URL(String(url).trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    const raw = String(url).trim();
+    if (!raw || /\s/.test(raw)) return false;
+    const parsed = new URL(raw);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function isValidPublicPortalUrl(url = '') {
+  try {
+    const raw = String(url).trim();
+    if (!raw || /\s/.test(raw)) return false;
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || !host.includes('.')) return false;
+    if (
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }

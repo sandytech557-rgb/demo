@@ -8,7 +8,7 @@ import mongoose from 'mongoose';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { isMongoThrottledError } from './db.js';
+import { connectDB, isMongoThrottledError } from './db.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimiter.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { noCachePrivate, sanitizeNoSqlMiddleware } from './middleware/sanitize.js';
@@ -22,6 +22,7 @@ import locationRoutes from './routes/location.js';
 import collegeRoutes from './routes/colleges.js';
 import adminRoutes from './routes/admin.js';
 import cronRoutes from './routes/cron.js';
+import webhookRoutes from './routes/webhooks.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,7 +69,7 @@ app.use(
       return callback(corsErr);
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
@@ -94,9 +95,26 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Admin-protected internal telemetry endpoint
-app.get('/api/metrics', noCachePrivate, requireAuth, requireAdmin, async (_req, res) => {
-  const metrics = await getSystemMetrics();
-  res.json(metrics);
+app.get('/api/metrics', noCachePrivate, requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const metrics = await getSystemMetrics();
+    res.json(metrics);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Ensure standalone processes also reconnect cleanly if the DB pool dropped
+app.use('/api', async (_req, _res, next) => {
+  if (mongoose.connection.readyState === 1) {
+    return next();
+  }
+  try {
+    await connectDB();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 });
 
 app.use('/api/auth/login', authLimiter);
@@ -110,6 +128,7 @@ app.use('/api/location', locationRoutes);
 app.use('/api/colleges', collegeRoutes);
 app.use('/api/admin', noCachePrivate, adminRoutes);
 app.use('/api/cron', noCachePrivate, cronRoutes);
+app.use('/api/webhooks', noCachePrivate, webhookRoutes);
 
 // Serve built React frontend in standalone / single-origin deployments
 const clientDist = path.join(__dirname, '..', 'client', 'dist');

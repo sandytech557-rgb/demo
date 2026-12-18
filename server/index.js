@@ -59,15 +59,30 @@ async function start() {
 
   const workerIndex = process.env.CLUSTER_WORKER_INDEX;
   if (!workerIndex || workerIndex === '0') {
+    let expireSweepRunning = false;
+    let syncRunning = false;
+
     intervals.push(
       setInterval(() => {
-        markExpiredHackathons().catch((err) => console.error('[ExpireSweep]', err.message));
+        if (expireSweepRunning || shuttingDown) return;
+        expireSweepRunning = true;
+        markExpiredHackathons()
+          .catch((err) => console.error('[ExpireSweep]', err.message))
+          .finally(() => {
+            expireSweepRunning = false;
+          });
       }, 15 * 60 * 1000)
     );
 
     intervals.push(
       setInterval(() => {
-        syncAllSources().catch((err) => console.error('[PeriodicSync]', err.message));
+        if (syncRunning || shuttingDown) return;
+        syncRunning = true;
+        syncAllSources()
+          .catch((err) => console.error('[PeriodicSync]', err.message))
+          .finally(() => {
+            syncRunning = false;
+          });
       }, 6 * 60 * 60 * 1000)
     );
   }

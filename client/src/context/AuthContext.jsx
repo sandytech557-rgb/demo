@@ -128,15 +128,91 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const trackRegistration = async (hackathonId, payload = { status: 'registered' }) => {
-    if (!user) return null;
-    const data = await apiFetch(`/student/registrations/${hackathonId}`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
+  const upsertRegistrationInState = useCallback((reg) => {
+    if (!reg) return;
+    const regHackId = String(reg.hackathonId?._id || reg.hackathonId || '');
+    setRegistrations((prev) => {
+      const next = prev.filter((item) => {
+        const itemHackId = String(item.hackathonId?._id || item.hackathonId || '');
+        return item._id !== reg._id && (!regHackId || itemHackId !== regHackId);
+      });
+      return [reg, ...next];
     });
-    setRegistrations((prev) => [data.registration, ...prev]);
+  }, []);
+
+  const recordRegistrationVisit = async (hackathonId) => {
+    if (!user) return { ok: false, unauthenticated: true, registration: null };
+    try {
+      const data = await apiFetch(`/student/registrations/${hackathonId}/visit`, {
+        method: 'POST',
+        keepalive: true,
+        body: JSON.stringify({}),
+      });
+      if (data?.registration) {
+        upsertRegistrationInState(data.registration);
+        loadStudentData().catch(() => {});
+      }
+      return { ok: true, registration: data?.registration || null };
+    } catch (err) {
+      return { ok: false, error: err.message || 'Could not record link visit.', registration: null };
+    }
+  };
+
+  const confirmSelfRegistration = async (hackathonId, payload = {}) => {
+    if (!user) {
+      throw new Error('AUTH_REQUIRED');
+    }
+    const data = await apiFetch(`/student/registrations/${hackathonId}/self-report`, {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, confirmed: true }),
+    });
+    if (data?.registration) {
+      upsertRegistrationInState(data.registration);
+      await loadStudentData();
+    }
     return data.registration;
   };
+
+  const updateRegistration = async (hackathonId, payload = {}) => {
+    if (!user) {
+      throw new Error('AUTH_REQUIRED');
+    }
+    const data = await apiFetch(`/student/registrations/${hackathonId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (data?.removed) {
+      setRegistrations((prev) =>
+        prev.filter((item) => String(item.hackathonId?._id || item.hackathonId || '') !== String(hackathonId))
+      );
+    } else if (data?.registration) {
+      upsertRegistrationInState(data.registration);
+    }
+    await loadStudentData();
+    return data?.registration || null;
+  };
+
+  const removeRegistration = async (hackathonId) => {
+    if (!user) {
+      throw new Error('AUTH_REQUIRED');
+    }
+    await apiFetch(`/student/registrations/${hackathonId}`, { method: 'DELETE' });
+    setRegistrations((prev) =>
+      prev.filter((item) => String(item.hackathonId?._id || item.hackathonId || '') !== String(hackathonId))
+    );
+    await loadStudentData();
+  };
+
+  const getRegistrationForHackathon = useCallback(
+    (hackathonId) => {
+      if (!hackathonId) return null;
+      const target = String(hackathonId);
+      return (
+        registrations.find((item) => String(item.hackathonId?._id || item.hackathonId || '') === target) || null
+      );
+    },
+    [registrations]
+  );
 
   return (
     <AuthContext.Provider
@@ -154,7 +230,11 @@ export function AuthProvider({ children }) {
         saveCollegeProfile,
         clearSavedLocation,
         toggleSave,
-        trackRegistration,
+        recordRegistrationVisit,
+        confirmSelfRegistration,
+        updateRegistration,
+        removeRegistration,
+        getRegistrationForHackathon,
         loadStudentData,
       }}
     >

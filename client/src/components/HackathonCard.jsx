@@ -160,17 +160,17 @@ function HackathonCard({
         <div className="absolute left-3 right-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {hackathon.featured && (
-              <span className="inline-flex items-center rounded-md bg-[#6366F1] px-2 py-0.5 text-[11px] font-semibold text-white">
+              <span className="hs-btn-primary inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold">
                 Featured
               </span>
             )}
             {hackathon.verified ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/40 bg-[#090D18]/80 px-2 py-0.5 text-[11px] font-semibold text-[#22C55E] backdrop-blur">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/40 bg-[#171E30] px-2 py-0.5 text-[11px] font-semibold text-[#22C55E]">
                 <BadgeCheck className="h-3 w-3" />
                 Verified
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-[#090D18]/80 px-2 py-0.5 text-[11px] font-semibold text-amber-300 backdrop-blur">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-[#171E30] px-2 py-0.5 text-[11px] font-semibold text-amber-300">
                 Unverified
               </span>
             )}
@@ -181,7 +181,7 @@ function HackathonCard({
             onClick={handleBookmark}
             disabled={saving}
             aria-label={isSaved ? 'Remove bookmark' : 'Save hackathon'}
-            className={`shrink-0 rounded-xl border p-2 backdrop-blur transition ${
+            className={`shrink-0 rounded-xl border p-2 transition ${
               bookmarkAnim === 'pop'
                 ? 'animate-bookmark-pop'
                 : bookmarkAnim === 'unpop'
@@ -189,8 +189,8 @@ function HackathonCard({
                   : ''
             } ${
               isSaved
-                ? 'border-[#7049F5] bg-[#7049F5]/25 text-white'
-                : 'border-[#293047] bg-[#090D18]/75 text-[#94A3B8] hover:border-[#7049F5]/60 hover:text-white'
+                ? 'hs-btn-primary'
+                : 'border-[#293047] bg-[#171E30] text-[#E2E8F0] hover:border-[#7049F5] hover:text-[#F8FAFC]'
             }`}
           >
             <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />

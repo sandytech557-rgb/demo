@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { formatDate, formatINR } from '../utils/format';
+import { formatDate, formatINR, isValidOfficialUrl } from '../utils/format';
 
 function escapeHtml(str = '') {
   return String(str)
@@ -16,7 +16,7 @@ function buildHackathonPopup(h) {
   const prize = h.prizePoolAmount > 0 ? formatINR(h.prizePoolAmount) : h.prizePoolDisplay || 'Refer Official';
   const locStr = [h.location?.city, h.location?.state].filter(Boolean).join(', ') || 'India';
   const dateStr = formatDate(h.eventStartDate);
-  const regUrl = /^https?:\/\/.+/i.test(h.officialRegistrationUrl || '') ? h.officialRegistrationUrl : '';
+  const regUrl = isValidOfficialUrl(h.officialRegistrationUrl) ? h.officialRegistrationUrl : '';
 
   return `
     <div style="font-size:12px;min-width:210px;max-width:250px;line-height:1.45">
@@ -332,7 +332,7 @@ export default function NearbyMap({ userLocation, hackathons = [], heightClass =
 
       {/* Layer Switcher + Action Controls */}
       <div className="absolute right-3 top-3 z-20 flex flex-col items-end gap-1.5">
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#293047] bg-[#090D18]/90 p-1 shadow backdrop-blur">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#293047] bg-[#171E30] p-1 shadow">
           {LAYER_MODES.map((m) => (
             <button
               key={m.id}
@@ -340,7 +340,7 @@ export default function NearbyMap({ userLocation, hackathons = [], heightClass =
               onClick={() => setLayerMode(m.id)}
               className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
                 layerMode === m.id
-                  ? 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white'
+                  ? 'hs-btn-primary'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -355,7 +355,7 @@ export default function NearbyMap({ userLocation, hackathons = [], heightClass =
               type="button"
               onClick={handleLocateCollege}
               title="Zoom to campus / building level"
-              className="rounded-lg border border-[#293047] bg-[#090D18]/90 px-2.5 py-1 text-[11px] font-bold text-[#398BFF] shadow backdrop-blur transition hover:border-[#398BFF] hover:bg-[#171E30]"
+              className="rounded-lg border border-[#293047] bg-[#171E30] px-2.5 py-1 text-[11px] font-bold text-[#398BFF] shadow transition hover:border-[#398BFF] hover:bg-[#202A40]"
             >
               Locate My College
             </button>
@@ -365,7 +365,7 @@ export default function NearbyMap({ userLocation, hackathons = [], heightClass =
               type="button"
               onClick={handleFitNearbyEvents}
               title="Fit Nearby Events"
-              className="rounded-lg border border-[#293047] bg-[#090D18]/90 px-2.5 py-1 text-[11px] font-bold text-[#F8FAFC] shadow backdrop-blur transition hover:border-[#7049F5] hover:bg-[#171E30]"
+              className="rounded-lg border border-[#293047] bg-[#171E30] px-2.5 py-1 text-[11px] font-bold text-[#F8FAFC] shadow transition hover:border-[#7049F5] hover:bg-[#202A40]"
             >
               Fit Events
             </button>
@@ -374,7 +374,7 @@ export default function NearbyMap({ userLocation, hackathons = [], heightClass =
             type="button"
             onClick={handleToggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Map'}
-            className="rounded-lg border border-[#293047] bg-[#090D18]/90 px-2.5 py-1 text-[11px] font-bold text-[#94A3B8] shadow backdrop-blur transition hover:text-[#F8FAFC]"
+            className="rounded-lg border border-[#293047] bg-[#171E30] px-2.5 py-1 text-[11px] font-bold text-[#94A3B8] shadow transition hover:text-[#F8FAFC]"
           >
             {isFullscreen ? 'Exit' : 'Fullscreen'}
           </button>
@@ -382,13 +382,13 @@ export default function NearbyMap({ userLocation, hackathons = [], heightClass =
       </div>
 
       {tilesLoading && (
-        <div className="pointer-events-none absolute left-14 top-3 z-20 rounded-lg border border-[#293047] bg-[#090D18]/85 px-2.5 py-1 text-[11px] font-semibold text-[#94A3B8] backdrop-blur">
+        <div className="pointer-events-none absolute left-14 top-3 z-20 rounded-lg border border-[#293047] bg-[#171E30] px-2.5 py-1 text-[11px] font-semibold text-[#94A3B8] shadow">
           Loading satellite imagery...
         </div>
       )}
 
       {!hasAnyMarkers && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 rounded-xl border border-[#293047] bg-[#090D18]/90 px-3 py-2 text-center text-xs text-[#94A3B8] backdrop-blur">
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 rounded-xl border border-[#293047] bg-[#171E30] px-3 py-2 text-center text-xs text-[#94A3B8] shadow">
           No mappable hackathon coordinates in this filter. Try expanding your radius or selecting All India.
         </div>
       )}

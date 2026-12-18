@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  AlertCircle,
+  BadgeCheck,
   Bell,
   Bookmark,
   CheckCircle2,
@@ -26,12 +28,23 @@ import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
 import { apiFetch } from '../utils/api';
-import { formatDate, formatINR, getDaysLeftLabel } from '../utils/format';
+import {
+  formatDate,
+  formatINR,
+  getDaysLeftLabel,
+  getRegistrationStateMeta,
+  isValidOfficialUrl,
+} from '../utils/format';
 import AnimatedCounter from '../components/AnimatedCounter';
 import LightBackgroundSelector from '../components/LightBackgroundSelector';
 import HackathonCard from '../components/HackathonCard';
 import LocationPermissionCard from '../components/LocationPermissionCard';
 import CollegeProfileCard from '../components/CollegeProfileCard';
+import RegistrationConfirmModal from '../components/RegistrationConfirmModal';
+import Pagination from '../components/Pagination';
+import { resetScrollToTop } from '../components/ScrollManager';
+
+const DASH_PAGE_SIZE = 12;
 
 const BRANCHES = ['CSE', 'IT', 'AI & ML', 'Data Science', 'Cyber Security', 'CS & Allied'];
 
@@ -58,19 +71,37 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
     saveCollegeProfile,
     clearSavedLocation,
     savedIds,
+    confirmSelfRegistration,
+    updateRegistration,
+    removeRegistration,
     loadStudentData,
   } = useAuth();
   const { soundEnabled, volume, toggleSound, setVolume, playSound } = useSound();
   const { showToast } = useToast();
   const [deviceLocState, setDeviceLocState] = useState(null);
   const [locPermState, setLocPermState] = useState('prompt');
+  const [confirmRegTarget, setConfirmRegTarget] = useState(null);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
 
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const validTabs = useMemo(
+    () => new Set(['overview', 'explore', 'saved', 'registrations', 'notifications', 'profile', 'settings']),
+    []
+  );
+  const resolvedInitialTab = urlTab && validTabs.has(urlTab) ? urlTab : initialTab;
+  const [activeTab, setActiveTab] = useState(resolvedInitialTab);
   const [savedHackathons, setSavedHackathons] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
   const [exploreList, setExploreList] = useState([]);
+  const [explorePage, setExplorePage] = useState(1);
+  const [exploreMeta, setExploreMeta] = useState({ total: 0, totalPages: 1 });
+  const [exploreLoading, setExploreLoading] = useState(false);
+  const [savedPage, setSavedPage] = useState(1);
+  const [regPage, setRegPage] = useState(1);
   const [dashLoading, setDashLoading] = useState(true);
   const [dashError, setDashError] = useState('');
 
@@ -94,8 +125,9 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
   });
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+    const nextTab = urlTab && validTabs.has(urlTab) ? urlTab : initialTab;
+    setActiveTab(nextTab);
+  }, [initialTab, urlTab, validTabs]);
 
   useEffect(() => {
     if (collegeProfile) {
@@ -135,13 +167,18 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
         apiFetch('/student/registrations'),
         apiFetch('/student/notifications'),
         apiFetch('/student/recommendations'),
-        apiFetch('/hackathons?limit=6&sort=highest_prize'),
+        apiFetch('/hackathons?page=1&limit=12&sort=highest_prize'),
       ]);
       setSavedHackathons(savedRes.hackathons || []);
       setRegistrations(regRes.registrations || []);
       setNotifications(notifRes.notifications || []);
       setRecommendations(recRes.hackathons || []);
       setExploreList(expRes.hackathons || []);
+      setExploreMeta({
+        total: expRes.total ?? (expRes.hackathons?.length || 0),
+        totalPages: expRes.totalPages || 1,
+      });
+      setExplorePage(expRes.page || 1);
     } catch (err) {
       setDashError(err.message || 'Could not load dashboard data.');
     } finally {
@@ -164,12 +201,37 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
     }
   }, [user, authLoading, fetchDashboardData]);
 
+  const handleExplorePageChange = useCallback(
+    async (nextPage) => {
+      setExplorePage(nextPage);
+      setExploreLoading(true);
+      try {
+        const expRes = await apiFetch(`/hackathons?page=${nextPage}&limit=12&sort=highest_prize`);
+        setExploreList(expRes.hackathons || []);
+        setExploreMeta({
+          total: expRes.total ?? (expRes.hackathons?.length || 0),
+          totalPages: expRes.totalPages || 1,
+        });
+      } catch (err) {
+        showToast(err.message || 'Could not load hackathon page.', 'error');
+      } finally {
+        setExploreLoading(false);
+      }
+    },
+    [showToast]
+  );
+
+  const visibleSavedHackathons = useMemo(
+    () => savedHackathons.filter((h) => h && savedIds.includes(String(h._id))),
+    [savedHackathons, savedIds]
+  );
+
   // Real-data aggregations for overview charts
   const upcomingDeadlines = useMemo(() => {
     const now = Date.now();
     const seen = new Set();
     const items = [];
-    for (const h of savedHackathons) {
+    for (const h of visibleSavedHackathons) {
       if (h && h.registrationDeadline && new Date(h.registrationDeadline).getTime() >= now && !seen.has(h._id)) {
         seen.add(h._id);
         items.push({ ...h, sourceType: 'Saved' });
@@ -179,61 +241,103 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
       const h = r.hackathonId;
       if (h && h.registrationDeadline && new Date(h.registrationDeadline).getTime() >= now && !seen.has(h._id)) {
         seen.add(h._id);
-        items.push({ ...h, sourceType: 'Registered' });
+        const sourceType =
+          r.status === 'verified'
+            ? 'Verified'
+            : r.status === 'self_reported'
+              ? 'Self-Reported'
+              : 'Link Visited';
+        items.push({ ...h, sourceType });
       }
     }
     items.sort((a, b) => new Date(a.registrationDeadline) - new Date(b.registrationDeadline));
     return items.slice(0, 5);
-  }, [savedHackathons, registrations]);
+  }, [visibleSavedHackathons, registrations]);
+
+  const registeredOnlyCount = useMemo(
+    () => registrations.filter((r) => r.status === 'self_reported' || r.status === 'verified').length,
+    [registrations]
+  );
+
+  const linkVisitedCount = useMemo(
+    () => registrations.filter((r) => r.status === 'link_visited').length,
+    [registrations]
+  );
 
   const modeBreakdown = useMemo(() => {
     const counts = { online: 0, offline: 0, hybrid: 0 };
-    for (const h of savedHackathons) {
+    for (const h of visibleSavedHackathons) {
       const m = (h.mode || 'online').toLowerCase();
       if (counts[m] !== undefined) counts[m] += 1;
     }
-    const total = savedHackathons.length || 1;
+    const total = visibleSavedHackathons.length || 1;
     return [
       { label: 'Online', count: counts.online, pct: Math.round((counts.online / total) * 100), color: 'bg-[#398BFF]' },
       { label: 'Offline', count: counts.offline, pct: Math.round((counts.offline / total) * 100), color: 'bg-[#7049F5]' },
       { label: 'Hybrid', count: counts.hybrid, pct: Math.round((counts.hybrid / total) * 100), color: 'bg-[#22C55E]' },
     ];
-  }, [savedHackathons]);
+  }, [visibleSavedHackathons]);
 
   const registrationStatusBreakdown = useMemo(() => {
-    const counts = { registered: 0, participating: 0, submitted: 0, clicked_official: 0 };
+    const counts = { verified: 0, self_reported: 0, link_visited: 0, not_registered: 0 };
+    const trackedIds = new Set();
     for (const r of registrations) {
-      if (counts[r.status] !== undefined) counts[r.status] += 1;
+      const hId = String(r.hackathonId?._id || r.hackathonId || '');
+      if (hId) trackedIds.add(hId);
+      if (r.status === 'verified') counts.verified += 1;
+      else if (r.status === 'self_reported') counts.self_reported += 1;
+      else if (r.status === 'link_visited') counts.link_visited += 1;
     }
-    const total = registrations.length || 1;
+    for (const h of visibleSavedHackathons) {
+      if (h?._id && !trackedIds.has(String(h._id))) {
+        counts.not_registered += 1;
+      }
+    }
+    const total = counts.verified + counts.self_reported + counts.link_visited + counts.not_registered || 1;
     return [
-      { label: 'Registered', count: counts.registered, pct: Math.round((counts.registered / total) * 100), color: 'bg-[#22C55E]' },
-      { label: 'Participating', count: counts.participating, pct: Math.round((counts.participating / total) * 100), color: 'bg-[#7049F5]' },
-      { label: 'Submitted', count: counts.submitted, pct: Math.round((counts.submitted / total) * 100), color: 'bg-[#398BFF]' },
-      { label: 'Clicked Link', count: counts.clicked_official, pct: Math.round((counts.clicked_official / total) * 100), color: 'bg-amber-400' },
+      { label: 'Verified Registration', count: counts.verified, pct: Math.round((counts.verified / total) * 100), color: 'bg-[#22C55E]' },
+      { label: 'Self-Reported Registration', count: counts.self_reported, pct: Math.round((counts.self_reported / total) * 100), color: 'bg-[#398BFF]' },
+      { label: 'Registration Link Visited', count: counts.link_visited, pct: Math.round((counts.link_visited / total) * 100), color: 'bg-amber-400' },
+      { label: 'Not Registered (Saved Only)', count: counts.not_registered, pct: Math.round((counts.not_registered / total) * 100), color: 'bg-slate-400' },
     ];
-  }, [registrations]);
+  }, [registrations, visibleSavedHackathons]);
 
-  const handleStatusChange = async (hackathonId, status) => {
+  const handleStageChange = async (hackathonId, progressStage) => {
     try {
-      await apiFetch(`/student/registrations/${hackathonId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status }),
-      });
-      setRegistrations((prev) =>
-        prev.map((r) => (r.hackathonId?._id === hackathonId ? { ...r, status } : r))
-      );
-      showToast('Registration status updated.', 'success');
+      const updated = await updateRegistration(hackathonId, { progressStage });
+      if (updated) {
+        setRegistrations((prev) =>
+          prev.map((r) => (r.hackathonId?._id === hackathonId ? { ...r, progressStage } : r))
+        );
+      }
+      showToast('Participation stage updated.', 'success');
     } catch (err) {
-      showToast(err.message || 'Could not update registration status.', 'error');
+      showToast(err.message || 'Could not update progress stage.', 'error');
+    }
+  };
+
+  const handleConfirmDashboardReg = async (payload) => {
+    if (!confirmRegTarget || confirmSubmitting) return;
+    setConfirmSubmitting(true);
+    setConfirmError('');
+    try {
+      await confirmSelfRegistration(confirmRegTarget.hackathonId._id, payload);
+      await fetchDashboardData();
+      setConfirmRegTarget(null);
+      showToast('Saved as Self-Reported Registration.', 'success');
+    } catch (err) {
+      const msg = err.message || 'Could not confirm self-reported registration.';
+      setConfirmError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setConfirmSubmitting(false);
     }
   };
 
   const handleRemoveReg = async (hackathonId) => {
     try {
-      await apiFetch(`/student/registrations/${hackathonId}`, { method: 'DELETE' });
+      await removeRegistration(hackathonId);
       setRegistrations((prev) => prev.filter((r) => r.hackathonId?._id !== hackathonId));
-      await loadStudentData();
       showToast('Registration removed from tracker.', 'info');
     } catch (err) {
       showToast(err.message || 'Could not remove registration.', 'error');
@@ -274,9 +378,21 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
     }
   };
 
+  const handleTabSwitch = useCallback(
+    (tabId) => {
+      playSound('toggle');
+      setActiveTab(tabId);
+      if (searchParams.get('tab')) {
+        setSearchParams(tabId === 'overview' ? {} : { tab: tabId }, { replace: true });
+      }
+      resetScrollToTop();
+    },
+    [playSound, searchParams, setSearchParams]
+  );
+
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
         <div className="h-72 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
       </div>
     );
@@ -284,8 +400,8 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <div className="rounded-2xl border border-[#293047] bg-[#171E30] p-8 shadow-xl">
+      <div className="w-full px-4 py-20 text-center sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-xl rounded-2xl border border-[#293047] bg-[#171E30] p-8 shadow-xl">
           <User className="mx-auto h-12 w-12 text-[#7049F5]" />
           <h1 className="mt-4 text-2xl font-extrabold text-[#F8FAFC]">Student Workspace</h1>
           <p className="mt-2 text-sm text-[#94A3B8]">
@@ -293,7 +409,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
           </p>
           <Link
             to="/auth?next=/dashboard"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#7049F5]/20"
+            className="hs-btn-primary mt-6 inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold"
           >
             <LogIn className="h-4 w-4" />
             Login / Sign Up
@@ -304,13 +420,13 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl overflow-x-hidden px-4 py-8 sm:px-6 lg:px-8">
-      <div className="grid gap-6 lg:grid-cols-12">
+    <div className="w-full overflow-x-hidden px-4 py-8 sm:px-6 lg:px-10">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         {/* SIDEBAR */}
-        <aside className="min-w-0 lg:col-span-3">
+        <aside className="w-full shrink-0 lg:w-64 xl:w-72">
           <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-4 lg:sticky lg:top-24">
             <div className="flex items-center gap-3 border-b border-[#293047] pb-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-base font-extrabold text-white">
+              <div className="hs-btn-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base font-extrabold">
                 {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
               </div>
               <div className="min-w-0">
@@ -329,13 +445,10 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      playSound('toggle');
-                      setActiveTab(item.id);
-                    }}
+                    onClick={() => handleTabSwitch(item.id)}
                     className={`flex shrink-0 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition ${
                       active
-                        ? 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white shadow-md shadow-[#7049F5]/20'
+                        ? 'hs-btn-primary'
                         : 'text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]'
                     }`}
                   >
@@ -348,9 +461,9 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                         {savedIds.length}
                       </span>
                     )}
-                    {item.id === 'registrations' && registrations.length > 0 && (
+                    {item.id === 'registrations' && registeredOnlyCount > 0 && (
                       <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-[#202A40] text-[#F8FAFC]'}`}>
-                        {registrations.length}
+                        {registeredOnlyCount}
                       </span>
                     )}
                     {item.id === 'notifications' && notifications.length > 0 && (
@@ -366,14 +479,20 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
         </aside>
 
         {/* MAIN WORKSPACE */}
-        <main className="min-w-0 space-y-6 lg:col-span-9">
-          {dashError && (
-            <div className="flex items-center justify-between rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
-              <span>{dashError}</span>
+        <main className="min-w-0 flex-1 space-y-6">
+          {dashError && activeTab !== 'saved' && activeTab !== 'explore' && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
+              <span className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {dashError}
+              </span>
               <button
                 type="button"
-                onClick={fetchDashboardData}
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-[#171E30] px-3 py-1.5 font-bold text-[#F8FAFC]"
+                onClick={() => {
+                  fetchDashboardData();
+                  loadStudentData();
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-500/30 bg-[#171E30] px-3 py-1.5 font-bold text-[#F8FAFC]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry
@@ -402,7 +521,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   </div>
                   <Link
                     to="/#explore"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2.5 text-xs font-bold text-white"
+                    className="hs-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
                   >
                     Discover Hackathons
                   </Link>
@@ -414,14 +533,19 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                 <div className="rounded-[14px] border border-[#293047] bg-[#171E30] p-4">
                   <p className="text-xs font-medium text-[#94A3B8]">Total Saved</p>
                   <p className="mt-1.5 text-2xl font-extrabold text-[#F8FAFC]">
-                    <AnimatedCounter value={savedHackathons.length} />
+                    <AnimatedCounter value={visibleSavedHackathons.length} />
                   </p>
                 </div>
                 <div className="rounded-[14px] border border-[#293047] bg-[#171E30] p-4">
                   <p className="text-xs font-medium text-[#94A3B8]">Registered Events</p>
                   <p className="mt-1.5 text-2xl font-extrabold text-[#22C55E]">
-                    <AnimatedCounter value={registrations.length} />
+                    <AnimatedCounter value={registeredOnlyCount} />
                   </p>
+                  {linkVisitedCount > 0 && (
+                    <p className="mt-0.5 text-[11px] font-medium text-amber-300">
+                      +{linkVisitedCount} link visited
+                    </p>
+                  )}
                 </div>
                 <div className="rounded-[14px] border border-[#293047] bg-[#171E30] p-4">
                   <p className="text-xs font-medium text-[#94A3B8]">Upcoming Deadlines</p>
@@ -438,12 +562,12 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
               </div>
 
               {/* Real-Data Charts (Rendered ONLY when user has real data) */}
-              {(savedHackathons.length > 0 || registrations.length > 0) && (
+              {(visibleSavedHackathons.length > 0 || registrations.length > 0) && (
                 <div className="grid gap-6 md:grid-cols-2">
-                  {savedHackathons.length > 0 && (
+                  {visibleSavedHackathons.length > 0 && (
                     <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
                       <h2 className="text-sm font-extrabold text-[#F8FAFC]">Saved Hackathons by Mode</h2>
-                      <p className="mt-0.5 text-xs text-[#94A3B8]">Calculated from your {savedHackathons.length} bookmarked event(s)</p>
+                      <p className="mt-0.5 text-xs text-[#94A3B8]">Calculated from your {visibleSavedHackathons.length} bookmarked event(s)</p>
                       <div className="mt-4 space-y-3">
                         {modeBreakdown.map((item) => (
                           <div key={item.label}>
@@ -465,7 +589,9 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                   {registrations.length > 0 && (
                     <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
                       <h2 className="text-sm font-extrabold text-[#F8FAFC]">Registration Pipeline</h2>
-                      <p className="mt-0.5 text-xs text-[#94A3B8]">Breakdown across your {registrations.length} confirmed record(s)</p>
+                      <p className="mt-0.5 text-xs text-[#94A3B8]">
+                        {registeredOnlyCount} registered • {linkVisitedCount} link visit(s) awaiting confirmation
+                      </p>
                       <div className="mt-4 space-y-3">
                         {registrationStatusBreakdown.map((item) => (
                           <div key={item.label}>
@@ -496,7 +622,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('saved')}
+                      onClick={() => handleTabSwitch('saved')}
                       className="text-xs font-semibold text-[#398BFF] hover:underline"
                     >
                       View all
@@ -539,14 +665,20 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('notifications')}
+                      onClick={() => handleTabSwitch('notifications')}
                       className="text-xs font-semibold text-[#398BFF] hover:underline"
                     >
                       All alerts
                     </button>
                   </div>
 
-                  {notifications.length === 0 ? (
+                  {dashLoading ? (
+                <div className="mt-5 space-y-3">
+                  {[...Array(2)].map((_, i) => (
+                    <div key={i} className="h-20 animate-pulse rounded-xl border border-[#293047] bg-[#111827]" />
+                  ))}
+                </div>
+              ) : notifications.length === 0 ? (
                     <p className="mt-4 text-xs text-[#94A3B8]">
                       Activity from your saved events and confirmed registrations will appear here.
                     </p>
@@ -621,16 +753,62 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                 </div>
                 <Link
                   to="/#explore"
-                  className="rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2 text-xs font-bold text-white"
+                  className="hs-btn-primary rounded-xl px-4 py-2 text-xs font-bold"
                 >
                   Open Full Filter Directory
                 </Link>
               </div>
-              <div className="grid gap-6 md:grid-cols-2">
-                {exploreList.map((h) => (
-                  <HackathonCard key={h._id} hackathon={h} />
-                ))}
-              </div>
+              {dashLoading || exploreLoading ? (
+                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="h-72 animate-pulse rounded-[16px] border border-[#293047] bg-[#171E30]" />
+                  ))}
+                </div>
+              ) : dashError ? (
+                <div className="rounded-[16px] border border-rose-500/35 bg-[#171E30] p-10 text-center">
+                  <AlertCircle className="mx-auto h-10 w-10 text-rose-400" />
+                  <p className="mt-3 text-base font-bold text-[#F8FAFC]">Could not load hackathons</p>
+                  <p className="mt-1 text-xs text-[#94A3B8]">{dashError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      fetchDashboardData();
+                      loadStudentData();
+                    }}
+                    className="hs-btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry
+                  </button>
+                </div>
+              ) : exploreList.length === 0 ? (
+                <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-10 text-center">
+                  <Compass className="mx-auto h-10 w-10 text-[#94A3B8]" />
+                  <p className="mt-3 text-base font-bold text-[#F8FAFC]">No hackathons available right now</p>
+                  <p className="mt-1 text-xs text-[#94A3B8]">Check the full filter directory for additional tracks and modes.</p>
+                  <Link
+                    to="/#explore"
+                    className="hs-btn-primary mt-5 inline-flex rounded-xl px-5 py-2.5 text-xs font-bold"
+                  >
+                    Explore Hackathons
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    {exploreList.map((h) => (
+                      <HackathonCard key={h._id} hackathon={h} />
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={explorePage}
+                    totalPages={exploreMeta.totalPages || 1}
+                    totalItems={exploreMeta.total}
+                    pageSize={DASH_PAGE_SIZE}
+                    onPageChange={handleExplorePageChange}
+                  />
+                </>
+              )}
             </div>
           )}
 
@@ -638,34 +816,71 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
           {activeTab === 'saved' && (
             <div className="space-y-5">
               <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
-                <h1 className="text-xl font-extrabold text-[#F8FAFC]">Saved Hackathons ({savedHackathons.length})</h1>
+                <h1 className="text-xl font-extrabold text-[#F8FAFC]">
+                  {dashLoading || dashError ? 'Saved Hackathons' : `Saved Hackathons (${visibleSavedHackathons.length})`}
+                </h1>
                 <p className="mt-0.5 text-xs text-[#94A3B8]">Persisted across sessions in MongoDB Atlas</p>
               </div>
 
               {dashLoading ? (
-                <div className="grid gap-6 md:grid-cols-2">
-                  {[...Array(2)].map((_, i) => (
+                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  {[...Array(3)].map((_, i) => (
                     <div key={i} className="h-72 animate-pulse rounded-[16px] border border-[#293047] bg-[#171E30]" />
                   ))}
                 </div>
-              ) : savedHackathons.length === 0 ? (
-                <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
-                  <Bookmark className="mx-auto h-10 w-10 text-[#94A3B8]" />
-                  <p className="mt-3 text-base font-bold text-[#F8FAFC]">No bookmarked hackathons yet</p>
-                  <p className="mt-1 text-xs text-[#94A3B8]">Save interesting hackathons to compare prize pools and deadlines.</p>
-                  <Link
-                    to="/#featured"
-                    className="mt-5 inline-flex rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-5 py-2.5 text-xs font-bold text-white"
+              ) : dashError ? (
+                <div className="rounded-[16px] border border-rose-500/35 bg-[#171E30] p-10 text-center">
+                  <AlertCircle className="mx-auto h-10 w-10 text-rose-400" />
+                  <p className="mt-3 text-base font-bold text-[#F8FAFC]">Failed to load saved hackathons</p>
+                  <p className="mt-1 text-xs text-[#94A3B8]">{dashError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      fetchDashboardData();
+                      loadStudentData();
+                    }}
+                    className="hs-btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
                   >
-                    Browse Featured Hackathons
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry
+                  </button>
+                </div>
+              ) : visibleSavedHackathons.length === 0 ? (
+                <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
+                  <Bookmark className="mx-auto h-10 w-10 text-[#6366F1]" />
+                  <p className="mt-3 text-base font-bold text-[#F8FAFC]">No saved hackathons yet</p>
+                  <p className="mt-1 text-xs text-[#94A3B8]">
+                    Save interesting hackathons while browsing to compare prize pools, eligibility, and deadlines here.
+                  </p>
+                  <Link
+                    to="/#explore"
+                    className="hs-btn-primary mt-5 inline-flex rounded-xl px-5 py-2.5 text-xs font-bold"
+                  >
+                    Explore Hackathons
                   </Link>
                 </div>
               ) : (
-                <div className="grid gap-6 md:grid-cols-2">
-                  {savedHackathons.map((h) => (
-                    <HackathonCard key={h._id} hackathon={h} />
-                  ))}
-                </div>
+                <>
+                  <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    {visibleSavedHackathons
+                      .slice(
+                        (Math.min(savedPage, Math.max(1, Math.ceil(visibleSavedHackathons.length / DASH_PAGE_SIZE))) - 1) *
+                          DASH_PAGE_SIZE,
+                        Math.min(savedPage, Math.max(1, Math.ceil(visibleSavedHackathons.length / DASH_PAGE_SIZE))) *
+                          DASH_PAGE_SIZE
+                      )
+                      .map((h) => (
+                        <HackathonCard key={h._id} hackathon={h} />
+                      ))}
+                  </div>
+                  <Pagination
+                    currentPage={Math.min(savedPage, Math.max(1, Math.ceil(visibleSavedHackathons.length / DASH_PAGE_SIZE)))}
+                    totalPages={Math.max(1, Math.ceil(visibleSavedHackathons.length / DASH_PAGE_SIZE))}
+                    totalItems={visibleSavedHackathons.length}
+                    pageSize={DASH_PAGE_SIZE}
+                    onPageChange={(nextPage) => setSavedPage(nextPage)}
+                  />
+                </>
               )}
             </div>
           )}
@@ -674,81 +889,149 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
           {activeTab === 'registrations' && (
             <div className="space-y-4">
               <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-5">
-                <h1 className="text-xl font-extrabold text-[#F8FAFC]">My Registrations ({registrations.length})</h1>
+                <h1 className="text-xl font-extrabold text-[#F8FAFC]">
+                  My Registrations ({registeredOnlyCount} Confirmed{linkVisitedCount > 0 ? ` • ${linkVisitedCount} Link Visited` : ''})
+                </h1>
                 <p className="mt-0.5 text-xs text-[#94A3B8]">
-                  Duplicate-protected registration tracker backed by unique MongoDB compound indexes.
+                  Distinct tracking across Not Registered, Link Visited, Self-Reported, and Official Verified states.
                 </p>
               </div>
 
-              {registrations.length === 0 ? (
+              {dashLoading ? (
+                <div className="space-y-3">
+                  {[...Array(2)].map((_, i) => (
+                    <div key={i} className="h-24 animate-pulse rounded-[16px] border border-[#293047] bg-[#171E30]" />
+                  ))}
+                </div>
+              ) : registrations.length === 0 ? (
                 <div className="rounded-[16px] border border-dashed border-[#293047] bg-[#171E30] p-12 text-center">
                   <ClipboardCheck className="mx-auto h-10 w-10 text-[#94A3B8]" />
                   <p className="mt-3 text-base font-bold text-[#F8FAFC]">No registrations recorded yet</p>
                   <p className="mt-1 text-xs text-[#94A3B8]">
-                    Click &ldquo;Register Now&rdquo; on any hackathon detail page to track your participation.
+                    Visit the official organizer portal via &ldquo;Register Now&rdquo;, then click &ldquo;Mark as Registered&rdquo; once complete.
                   </p>
                 </div>
               ) : (
+                <>
                 <div className="space-y-3">
-                  {registrations.map((reg) => {
+                  {registrations
+                    .slice(
+                      (Math.min(regPage, Math.max(1, Math.ceil(registrations.length / DASH_PAGE_SIZE))) - 1) *
+                        DASH_PAGE_SIZE,
+                      Math.min(regPage, Math.max(1, Math.ceil(registrations.length / DASH_PAGE_SIZE))) *
+                        DASH_PAGE_SIZE
+                    )
+                    .map((reg) => {
                     const h = reg.hackathonId;
                     if (!h) return null;
+                    const meta = getRegistrationStateMeta(reg);
+                    const hasValidPortal = isValidOfficialUrl(h.officialRegistrationUrl);
+                    const effectiveDl = h.registrationDeadline || h.eventEndDate;
+                    const isExpired = h.isArchived || h.status === 'expired' || (effectiveDl && new Date(effectiveDl) < new Date());
+                    const dateLabel =
+                      meta.state === 'verified'
+                        ? `Verified ${formatDate(reg.verification?.confirmedAt || reg.registeredAt)}`
+                        : meta.state === 'self_reported'
+                          ? `Self-reported ${formatDate(reg.selfReportedAt || reg.registeredAt)}`
+                          : `Link visited ${formatDate(reg.lastVisitedAt || reg.visitedAt || reg.createdAt)}`;
+
                     return (
                       <div
                         key={reg._id}
                         className="flex flex-col justify-between gap-4 rounded-[16px] border border-[#293047] bg-[#171E30] p-5 sm:flex-row sm:items-center"
                       >
                         <div className="min-w-0">
-                          <Link
-                            to={`/hackathons/${h.slug || h._id}`}
-                            className="text-base font-bold text-[#F8FAFC] hover:text-[#398BFF]"
-                          >
-                            {h.title}
-                          </Link>
-                          <p className="mt-0.5 text-xs text-[#94A3B8]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/hackathons/${h.slug || h._id}`}
+                              className="text-base font-bold text-[#F8FAFC] hover:text-[#398BFF]"
+                            >
+                              {h.title}
+                            </Link>
+                            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeCls}`}>
+                              {meta.state === 'verified' && <BadgeCheck className="h-3 w-3" />}
+                              {meta.state === 'self_reported' && <CheckCircle2 className="h-3 w-3" />}
+                              {meta.label}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[#94A3B8]">
                             {h.organizerName} • Deadline: {formatDate(h.registrationDeadline)}
                           </p>
-                          <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#22C55E]">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Recorded {formatDate(reg.registeredAt)}
-                          </p>
+                          <p className="mt-1 text-[11px] text-[#94A3B8]">{dateLabel}</p>
+                          {reg.needsReview && meta.state === 'link_visited' && (
+                            <p className="mt-1 text-[11px] font-medium text-amber-300">
+                              Confirm registration only if you completed your submission on {h.organizerName}&apos;s portal.
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <select
-                            value={reg.status}
-                            onChange={(e) => handleStatusChange(h._id, e.target.value)}
-                            className="rounded-xl border border-[#293047] bg-[#111827] px-3 py-2 text-xs font-semibold text-[#F8FAFC] outline-none focus:border-[#7049F5]"
-                          >
-                            <option value="clicked_official">Clicked Official Link</option>
-                            <option value="registered">Registered</option>
-                            <option value="participating">Participating</option>
-                            <option value="submitted">Project Submitted</option>
-                          </select>
+                          {meta.state === 'link_visited' && !isExpired && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmError('');
+                                setConfirmRegTarget(reg);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#398BFF]/40 bg-[#398BFF]/15 px-3 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#398BFF]/25"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#398BFF]" />
+                              Mark as Registered
+                            </button>
+                          )}
 
-                          <a
-                            href={h.officialRegistrationUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-xl border border-[#293047] bg-[#111827] px-3 py-2 text-xs font-bold text-[#398BFF] hover:bg-[#202A40]"
-                          >
-                            Portal
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
+                          {meta.state === 'self_reported' && (
+                            <select
+                              aria-label="Update participation progress"
+                              value={reg.progressStage && reg.progressStage !== 'none' ? reg.progressStage : 'registered'}
+                              onChange={(e) => handleStageChange(h._id, e.target.value)}
+                              className="rounded-xl border border-[#293047] bg-[#111827] px-3 py-2 text-xs font-semibold text-[#F8FAFC] outline-none focus:border-[#7049F5]"
+                            >
+                              <option value="registered">Self-Reported: Registered</option>
+                              <option value="participating">Self-Reported: Participating</option>
+                              <option value="submitted">Self-Reported: Submitted</option>
+                            </select>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveReg(h._id)}
-                            aria-label="Remove registration"
-                            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500/20"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {hasValidPortal ? (
+                            <a
+                              href={h.officialRegistrationUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-xl border border-[#293047] bg-[#111827] px-3 py-2 text-xs font-bold text-[#398BFF] hover:bg-[#202A40]"
+                            >
+                              Portal
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span className="rounded-xl border border-[#293047] bg-[#111827] px-3 py-2 text-xs font-semibold text-[#94A3B8]">
+                              Link Unavailable
+                            </span>
+                          )}
+
+                          {meta.state !== 'verified' && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveReg(h._id)}
+                              aria-label="Remove registration"
+                              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500/20"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
                   })}
                 </div>
+                <Pagination
+                  currentPage={Math.min(regPage, Math.max(1, Math.ceil(registrations.length / DASH_PAGE_SIZE)))}
+                  totalPages={Math.max(1, Math.ceil(registrations.length / DASH_PAGE_SIZE))}
+                  totalItems={registrations.length}
+                  pageSize={DASH_PAGE_SIZE}
+                  onPageChange={(nextPage) => setRegPage(nextPage)}
+                />
+                </>
               )}
             </div>
           )}
@@ -761,7 +1044,13 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                 Generated directly from your saved hackathons closing within 7 days and tracked registrations.
               </p>
 
-              {notifications.length === 0 ? (
+              {dashLoading ? (
+                <div className="mt-5 space-y-3">
+                  {[...Array(2)].map((_, i) => (
+                    <div key={i} className="h-20 animate-pulse rounded-xl border border-[#293047] bg-[#111827]" />
+                  ))}
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="mt-8 rounded-xl border border-dashed border-[#293047] bg-[#111827] p-8 text-center">
                   <Bell className="mx-auto h-9 w-9 text-[#94A3B8]" />
                   <p className="mt-2 text-sm font-bold text-[#F8FAFC]">All caught up</p>
@@ -1013,7 +1302,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
                 <button
                   type="submit"
                   disabled={savingForm}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#7049F5]/20 hover:brightness-110 disabled:opacity-60"
+                  className="hs-btn-primary mt-6 inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold disabled:opacity-60"
                 >
                   <Save className="h-4 w-4" />
                   {savingForm ? 'Updating...' : 'Save Preferences'}
@@ -1024,6 +1313,17 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
           )}
         </main>
       </div>
+
+      <RegistrationConfirmModal
+        isOpen={Boolean(confirmRegTarget)}
+        hackathon={confirmRegTarget?.hackathonId}
+        onClose={() => !confirmSubmitting && setConfirmRegTarget(null)}
+        onConfirm={handleConfirmDashboardReg}
+        submitting={confirmSubmitting}
+        error={confirmError}
+        initialTeamName={confirmRegTarget?.teamName || ''}
+        initialNotes={confirmRegTarget?.notes || ''}
+      />
     </div>
   );
 }

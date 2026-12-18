@@ -9,6 +9,8 @@ import { geocodeLocation, haversineDistanceKm, lookupLocalCoords } from '../util
 import { enrichUnstopDetail, markExpiredHackathons } from '../services/syncService.js';
 import { appCache } from '../utils/cache.js';
 import { handleRouteError } from '../utils/errorHandler.js';
+import { normalizeRegistrationDoc } from '../services/registrationService.js';
+import { isValidPublicPortalUrl } from '../utils/validate.js';
 import {
   createHackathonHandler,
   updateHackathonHandler,
@@ -56,27 +58,41 @@ router.get('/stats', async (_req, res) => {
   try {
     triggerFreshStatusesSweep();
     const { value, hit } = await appCache.getOrSet('hackathons:stats', 60_000, async () => {
-      const [activeVerified, expiredCount, featuredCount, citiesAgg, prizeAgg] = await Promise.all([
-        Hackathon.countDocuments({ verified: true, isArchived: false }),
-        Hackathon.countDocuments({ isArchived: true }),
-        Hackathon.countDocuments({ verified: true, isArchived: false, prizePoolAmount: { $gt: 0 } }),
-        Hackathon.distinct('location.city', {
-          verified: true,
-          isArchived: false,
-          'location.city': { $nin: ['', 'Online'] },
-        }),
-        Hackathon.aggregate([
-          { $match: { verified: true, isArchived: false, prizePoolAmount: { $gt: 0 } } },
-          { $group: { _id: null, totalPrizeInr: { $sum: '$prizePoolAmount' } } },
-        ]),
+      const [activeDocs, expiredDocs] = await Promise.all([
+        Hackathon.find({ verified: true, isArchived: false })
+          .select('title officialRegistrationUrl prizePoolAmount location.city')
+          .maxTimeMS(3500)
+          .lean(),
+        Hackathon.find({ isArchived: true })
+          .select('title officialRegistrationUrl')
+          .maxTimeMS(3500)
+          .lean(),
       ]);
 
+      const uniqueActive = dedupeHackathons(activeDocs);
+      const uniqueExpired = dedupeHackathons(expiredDocs);
+      const citiesSet = new Set();
+      let featuredCount = 0;
+      let totalPrizePoolInr = 0;
+
+      for (const h of uniqueActive) {
+        const prize = Number(h.prizePoolAmount) || 0;
+        if (prize > 0) {
+          featuredCount += 1;
+          totalPrizePoolInr += prize;
+        }
+        const city = String(h.location?.city || '').trim();
+        if (city && city.toLowerCase() !== 'online') {
+          citiesSet.add(city.toLowerCase());
+        }
+      }
+
       return {
-        activeVerified,
-        expiredCount,
+        activeVerified: uniqueActive.length,
+        expiredCount: uniqueExpired.length,
         featuredCount,
-        citiesCount: citiesAgg.length,
-        totalPrizePoolInr: prizeAgg[0]?.totalPrizeInr || 0,
+        citiesCount: citiesSet.size,
+        totalPrizePoolInr,
       };
     });
 
@@ -491,6 +507,94 @@ router.post('/', requireAuth, requireAdmin, createHackathonHandler);
 router.put('/:id', requireAuth, requireAdmin, updateHackathonHandler);
 router.delete('/:id', requireAuth, requireAdmin, deleteHackathonHandler);
 
+// Official organizer portal availability check (non-blocking helper for broken/offline URLs)
+router.get('/:slugOrId/portal-check', async (req, res) => {
+  try {
+    const { slugOrId } = req.params;
+    const query = mongoose.Types.ObjectId.isValid(slugOrId) ? { _id: slugOrId } : { slug: slugOrId };
+    const h = await Hackathon.findOne(query)
+      .select('officialRegistrationUrl registrationDeadline eventEndDate isArchived status')
+      .maxTimeMS(2500)
+      .lean();
+    if (!h) {
+      return res.status(404).json({ valid: false, reachable: false, reason: 'Hackathon not found.' });
+    }
+    const url = String(h.officialRegistrationUrl || '').trim();
+    if (!isValidPublicPortalUrl(url)) {
+      return res.json({
+        valid: false,
+        reachable: false,
+        reason: 'Official registration URL is invalid or missing.',
+      });
+    }
+
+    const effectiveDeadline = h.registrationDeadline || h.eventEndDate;
+    if (h.isArchived || h.status === 'expired' || (effectiveDeadline && new Date(effectiveDeadline) < new Date())) {
+      return res.json({
+        valid: true,
+        reachable: false,
+        expired: true,
+        reason: 'Registration deadline has passed.',
+      });
+    }
+
+    const cacheKey = `portal:check:${url}`;
+    const { value } = await appCache.getOrSet(cacheKey, 120_000, async () => {
+      const headers = {
+        'User-Agent': 'Mozilla/5.0 (compatible; HACKYSY-LinkCheck/1.0)',
+        Accept: 'text/html,application/xhtml+xml,*/*',
+      };
+      try {
+        let resp = await fetch(url, {
+          method: 'HEAD',
+          redirect: 'follow',
+          headers,
+          signal: AbortSignal.timeout(4500),
+        });
+        if (resp.status === 405 || resp.status === 501) {
+          resp = await fetch(url, {
+            method: 'GET',
+            redirect: 'follow',
+            headers,
+            signal: AbortSignal.timeout(4500),
+          });
+        }
+        if (resp.status < 400) {
+          return { valid: true, reachable: true, statusCode: resp.status };
+        }
+        // Cloudflare/WAF anti-bot gateways often return 403/429 to server checks while loading cleanly in browsers
+        if (resp.status === 403 || resp.status === 429) {
+          return {
+            valid: true,
+            reachable: true,
+            botProtected: true,
+            statusCode: resp.status,
+          };
+        }
+        return {
+          valid: true,
+          reachable: false,
+          statusCode: resp.status,
+          reason: `Organizer portal returned HTTP ${resp.status}.`,
+        };
+      } catch (err) {
+        return {
+          valid: true,
+          reachable: false,
+          networkError: true,
+          reason: err?.name === 'TimeoutError'
+            ? 'Organizer portal timed out.'
+            : 'Organizer portal could not be reached.',
+        };
+      }
+    });
+
+    return res.json(value);
+  } catch (err) {
+    return handleRouteError(res, err, 'Could not verify portal availability.');
+  }
+});
+
 // Hackathon Details Page API
 router.get('/:slugOrId', optionalAuth, async (req, res) => {
   try {
@@ -529,7 +633,7 @@ router.get('/:slugOrId', optionalAuth, async (req, res) => {
         Registration.findOne({ userId: req.user._id, hackathonId: populated._id }).lean(),
       ]);
       isSaved = Boolean(savedDoc);
-      registration = regDoc;
+      registration = normalizeRegistrationDoc(regDoc);
     }
 
     res.set('X-Cache', hit ? 'HIT' : 'MISS');

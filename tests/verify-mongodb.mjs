@@ -12,7 +12,8 @@ const dotenv = serverRequire('dotenv');
 dotenv.config({ path: path.join(serverDir, '.env') });
 const mongoose = serverRequire('mongoose');
 
-const { connectDB, disconnectDB } = await import(path.join(serverDir, 'db.js'));
+const { connectDB, disconnectDB, isTransientMongoError, withDbRetry } = await import(path.join(serverDir, 'db.js'));
+const { markExpiredHackathons } = await import(path.join(serverDir, 'services/syncService.js'));
 const { User } = await import(path.join(serverDir, 'models/User.js'));
 const { Hackathon } = await import(path.join(serverDir, 'models/Hackathon.js'));
 const { SavedHackathon } = await import(path.join(serverDir, 'models/SavedHackathon.js'));
@@ -22,6 +23,7 @@ const { Organizer } = await import(path.join(serverDir, 'models/Organizer.js'));
 const report = {
   atlasCheck: { attempted: true, connected: false, error: null },
   localDbCheck: { connected: false, collections: [], indexes: {}, duplicateIndexIssues: [], queryExplains: {}, paginationCheck: null },
+  resilienceCheck: { transientClassifier: false, retryRecovered: false, expireSweepAfterDisconnect: false },
   frontendSecretScan: { clean: true, matches: [] },
 };
 
@@ -123,6 +125,33 @@ try {
   const s1 = new Set(p1.map((d) => String(d._id)));
   const overlap = p2.filter((d) => s1.has(String(d._id))).length;
   report.localDbCheck.paginationCheck = { page1Count: p1.length, page2Count: p2.length, overlapCount: overlap };
+
+  // Resilience check: transient pool-cleared classifier, retry recovery, and ExpireSweep reconnect
+  const simPoolErr = Object.assign(
+    new Error('Connection pool for ac-cbpkfhv-shard-00-02.mwr76ae.mongodb.net:27017 was cleared because another operation failed with: "connection <monitor> to 34.93.84.235:27017 timed out"'),
+    { name: 'MongoPoolClearedError' }
+  );
+  const nonTransientErr = new Error('ValidationError: duplicate field');
+  report.resilienceCheck.transientClassifier =
+    isTransientMongoError(simPoolErr) === true && isTransientMongoError(nonTransientErr) === false;
+
+  let attempts = 0;
+  const retriedVal = await withDbRetry(
+    async () => {
+      attempts += 1;
+      if (attempts === 1) throw simPoolErr;
+      return 'ok';
+    },
+    { retries: 2, delayMs: 25 }
+  );
+  report.resilienceCheck.retryRecovered = retriedVal === 'ok' && attempts === 2;
+
+  await mongoose.disconnect();
+  await markExpiredHackathons();
+  report.resilienceCheck.expireSweepAfterDisconnect = mongoose.connection.readyState === 1;
+  if (!report.resilienceCheck.transientClassifier || !report.resilienceCheck.retryRecovered || !report.resilienceCheck.expireSweepAfterDisconnect) {
+    throw new Error(`Resilience verification failed: ${JSON.stringify(report.resilienceCheck)}`);
+  }
 } finally {
   await disconnectDB();
 }

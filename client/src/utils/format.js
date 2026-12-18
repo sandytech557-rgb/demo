@@ -74,3 +74,76 @@ export function getModeBadge(mode) {
       return { label: 'Online', cls: 'bg-[#398BFF]/15 text-sky-300 border-[#398BFF]/30' };
   }
 }
+
+export function isValidOfficialUrl(url = '') {
+  try {
+    const raw = String(url || '').trim();
+    if (!raw || /\s/.test(raw)) return false;
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return Boolean(host && host.includes('.'));
+  } catch {
+    return false;
+  }
+}
+
+export function getUrlHostname(url = '') {
+  try {
+    return new URL(String(url || '').trim()).hostname.replace(/^www\./, '');
+  } catch {
+    return 'official portal';
+  }
+}
+
+export function getRegistrationStateMeta(regOrStatus, needsReviewOverride = false) {
+  const rawStatus =
+    typeof regOrStatus === 'string'
+      ? regOrStatus
+      : regOrStatus?.status || 'not_registered';
+  const needsReview =
+    typeof regOrStatus === 'object' && regOrStatus !== null
+      ? Boolean(regOrStatus.needsReview)
+      : Boolean(needsReviewOverride);
+
+  if (rawStatus === 'verified') {
+    return {
+      state: 'verified',
+      label: 'Verified Registration',
+      shortLabel: 'Verified',
+      badgeCls: 'border-[#22C55E]/40 bg-[#22C55E]/15 text-[#22C55E]',
+      description: 'Confirmed through an authentic organizer confirmation or integration.',
+    };
+  }
+
+  if (rawStatus === 'self_reported' || rawStatus === 'participating' || rawStatus === 'submitted') {
+    return {
+      state: 'self_reported',
+      label: 'Self-Reported Registration',
+      shortLabel: 'Self-Reported',
+      badgeCls: 'border-[#398BFF]/40 bg-[#398BFF]/15 text-sky-300',
+      description:
+        'Manually confirmed by you after applying externally. Verified status is reserved for official organizer confirmations.',
+    };
+  }
+
+  if (rawStatus === 'link_visited' || rawStatus === 'clicked_official' || rawStatus === 'registered') {
+    return {
+      state: 'link_visited',
+      label: 'Registration Link Visited',
+      shortLabel: 'Link Visited',
+      badgeCls: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+      description: needsReview
+        ? 'Previously recorded when clicking the link. Confirm below only if you completed registration on the official portal.'
+        : 'Official registration portal was opened. Click "Mark as Registered" after completing your application.',
+    };
+  }
+
+  return {
+    state: 'not_registered',
+    label: 'Not Registered',
+    shortLabel: 'Not Registered',
+    badgeCls: 'border-[#293047] bg-[#111827] text-[#94A3B8]',
+    description: 'Click "Register Now" to apply on the official organizer website, then confirm your status here.',
+  };
+}

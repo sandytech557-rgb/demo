@@ -7,6 +7,7 @@ import { geocodeLocation } from '../utils/geo.js';
 import { computeHackathonStatus, formatINR, slugify } from '../services/syncService.js';
 import { validateHackathonPayload } from '../utils/validate.js';
 import { invalidateHackathonCaches } from '../utils/cache.js';
+import { handleRouteError } from '../utils/errorHandler.js';
 
 function normalizeLocationInput(body = {}, existingLoc = {}) {
   const locObj = typeof body.location === 'object' && body.location !== null ? body.location : {};
@@ -151,7 +152,7 @@ export async function createHackathonHandler(req, res) {
     invalidateHackathonCaches();
     res.status(201).json({ hackathon });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'Could not create hackathon.');
   }
 }
 
@@ -278,7 +279,7 @@ export async function updateHackathonHandler(req, res) {
     invalidateHackathonCaches();
     res.json({ hackathon });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'Could not update hackathon.');
   }
 }
 
@@ -298,6 +299,6 @@ export async function deleteHackathonHandler(req, res) {
     invalidateHackathonCaches();
     res.json({ deleted: true, id });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'Could not delete hackathon.');
   }
 }

@@ -164,7 +164,7 @@ export default function LocationPermissionCard({
   };
 
   return (
-    <div className="rounded-[16px] border border-[#293047] bg-[#171E30]/95 p-6 shadow-xl backdrop-blur">
+    <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-6 shadow-sm">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div className="flex items-start gap-3">
           <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#398BFF]/40 bg-[#398BFF]/15 text-[#398BFF]">
@@ -191,7 +191,7 @@ export default function LocationPermissionCard({
             type="button"
             onClick={handleRequestGeolocation}
             disabled={detecting}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-[#7049F5]/20 hover:brightness-110 disabled:opacity-60"
+            className="hs-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60"
           >
             <Compass className={`h-3.5 w-3.5 ${detecting ? 'animate-spin' : ''}`} />
             {detecting ? 'Detecting Coordinates...' : 'Detect My Location'}

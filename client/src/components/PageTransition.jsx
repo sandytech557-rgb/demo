@@ -18,7 +18,7 @@ export default function PageTransition({ children }) {
   }, [location.pathname, playSound, hasInteracted]);
 
   return (
-    <div key={location.pathname} className="animate-page-enter">
+    <div key={location.pathname} className="animate-page-enter flex flex-1 flex-col">
       {children}
     </div>
   );

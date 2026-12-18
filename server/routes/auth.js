@@ -46,9 +46,17 @@ function resolveRequestOrigin(req) {
 }
 
 function sanitizeNextPath(rawNext) {
-  const next = String(rawNext || '/').trim();
-  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
-  return next;
+  const next = String(rawNext || '/')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim();
+  if (!/^\/(?![/\\])/.test(next) || next.includes('\\')) return '/';
+  try {
+    const parsed = new URL(next, 'http://localhost');
+    if (parsed.origin !== 'http://localhost') return '/';
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return '/';
+  }
 }
 
 function extractClientIp(req) {

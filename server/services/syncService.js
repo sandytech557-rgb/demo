@@ -1,5 +1,6 @@
 import { Hackathon } from '../models/Hackathon.js';
 import { Organizer } from '../models/Organizer.js';
+import { connectDB, withDbRetry } from '../db.js';
 import { lookupLocalCoords } from '../utils/geo.js';
 import { invalidateHackathonCaches } from '../utils/cache.js';
 
@@ -59,29 +60,36 @@ export function computeHackathonStatus({ registrationStartDate, registrationDead
 }
 
 export async function markExpiredHackathons() {
-  const now = new Date();
-  const closingCutoff = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
+  const { expireRes, closingRes } = await withDbRetry(
+    async () => {
+      const now = new Date();
+      const closingCutoff = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
 
-  // Bulk-archive hackathons whose effective deadline has passed (single atomic write)
-  const expireRes = await Hackathon.updateMany(
-    {
-      isArchived: false,
-      $or: [
-        { registrationDeadline: { $ne: null, $lt: now } },
-        { registrationDeadline: null, eventEndDate: { $ne: null, $lt: now } },
-      ],
-    },
-    { $set: { status: 'expired', isArchived: true } }
-  );
+      // Bulk-archive hackathons whose effective deadline has passed (single atomic write)
+      const expired = await Hackathon.updateMany(
+        {
+          isArchived: false,
+          $or: [
+            { registrationDeadline: { $ne: null, $lt: now } },
+            { registrationDeadline: null, eventEndDate: { $ne: null, $lt: now } },
+          ],
+        },
+        { $set: { status: 'expired', isArchived: true } }
+      );
 
-  // Bulk-promote hackathons closing within 5 days to 'closing_soon'
-  const closingRes = await Hackathon.updateMany(
-    {
-      isArchived: false,
-      status: { $in: ['open', 'upcoming'] },
-      registrationDeadline: { $gte: now, $lte: closingCutoff },
+      // Bulk-promote hackathons closing within 5 days to 'closing_soon'
+      const closing = await Hackathon.updateMany(
+        {
+          isArchived: false,
+          status: { $in: ['open', 'upcoming'] },
+          registrationDeadline: { $gte: now, $lte: closingCutoff },
+        },
+        { $set: { status: 'closing_soon' } }
+      );
+
+      return { expireRes: expired, closingRes: closing };
     },
-    { $set: { status: 'closing_soon' } }
+    { retries: 2, delayMs: 800 }
   );
 
   if (expireRes.modifiedCount > 0 || closingRes.modifiedCount > 0) {
@@ -207,8 +215,101 @@ async function upsertOrganizer({ name, type, website, logoUrl, contactEmail, cit
   }
 }
 
+function escapeRegex(s = '') {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildCanonicalUrlRegex(rawUrl = '') {
+  const normalized = String(rawUrl || '').trim().replace(/\/+$/, '');
+  if (!normalized) return null;
+  return new RegExp(`^${escapeRegex(normalized)}/?$`, 'i');
+}
+
+function mergeNonDestructiveHackathon(existing, record, orgId, computedStatus) {
+  const incomingLoc = record.location || {};
+  const existingLoc = existing.location?.toObject?.() || existing.location || {};
+  let locLat = incomingLoc.lat ?? existingLoc.lat ?? null;
+  let locLng = incomingLoc.lng ?? existingLoc.lng ?? null;
+  const locCity = incomingLoc.city || existingLoc.city || '';
+  const locState = incomingLoc.state || existingLoc.state || '';
+  if ((locLat == null || locLng == null) && record.mode !== 'online' && (locCity || locState)) {
+    const local = lookupLocalCoords(locCity, locState);
+    if (local) {
+      locLat = local.lat;
+      locLng = local.lng;
+    }
+  }
+
+  return {
+    title: record.title || existing.title,
+    tagline: record.tagline || existing.tagline,
+    description:
+      record.description && record.description.length >= (existing.description?.length || 0)
+        ? record.description
+        : existing.description || record.description,
+    problemStatement: record.problemStatement || existing.problemStatement,
+    theme: record.theme || existing.theme,
+    organizerId: orgId,
+    organizerName: record.organizerName || existing.organizerName,
+    organizerType: record.organizerType || existing.organizerType,
+    organizerLogo: record.organizerLogo || existing.organizerLogo,
+    sourceUrl: record.sourceUrl || existing.sourceUrl,
+    officialRegistrationUrl: record.officialRegistrationUrl || existing.officialRegistrationUrl,
+    officialWebsiteUrl: record.officialWebsiteUrl || existing.officialWebsiteUrl,
+    coverImage: record.coverImage || existing.coverImage,
+    prizePoolAmount: record.prizePoolAmount > 0 ? record.prizePoolAmount : existing.prizePoolAmount || 0,
+    prizeCurrency: record.prizePoolAmount > 0 ? record.prizeCurrency : existing.prizeCurrency || record.prizeCurrency,
+    prizeOriginalAmount: record.prizeOriginalAmount || existing.prizeOriginalAmount || null,
+    prizePoolDisplay:
+      record.prizePoolAmount > 0 || !existing.prizePoolDisplay ? record.prizePoolDisplay : existing.prizePoolDisplay,
+    prizeBreakdown: {
+      first: record.prizeBreakdown?.first || existing.prizeBreakdown?.first || '',
+      second: record.prizeBreakdown?.second || existing.prizeBreakdown?.second || '',
+      third: record.prizeBreakdown?.third || existing.prizeBreakdown?.third || '',
+      otherPrizes:
+        record.prizeBreakdown?.otherPrizes?.length > 0
+          ? record.prizeBreakdown.otherPrizes
+          : existing.prizeBreakdown?.otherPrizes || [],
+    },
+    registrationStartDate: record.registrationStartDate || existing.registrationStartDate,
+    registrationDeadline: record.registrationDeadline || existing.registrationDeadline,
+    eventStartDate: record.eventStartDate || existing.eventStartDate,
+    eventEndDate: record.eventEndDate || existing.eventEndDate,
+    mode: record.mode || existing.mode,
+    location: {
+      venue: incomingLoc.venue || existingLoc.venue || '',
+      city: locCity,
+      state: locState,
+      country: incomingLoc.country || existingLoc.country || 'India',
+      pinCode: incomingLoc.pinCode || existingLoc.pinCode || '',
+      lat: locLat,
+      lng: locLng,
+    },
+    skills: record.skills?.length > 0 ? record.skills : existing.skills,
+    domains: record.domains?.length > 0 ? record.domains : existing.domains,
+    registrationsCount: record.registrationsCount ?? existing.registrationsCount ?? null,
+    status: computedStatus.status,
+    isArchived: computedStatus.isArchived,
+    featured: Boolean(existing.featured || record.featured),
+    lastVerifiedAt: new Date(),
+  };
+}
+
 async function upsertHackathonFromFeed(record) {
-  const existing = await Hackathon.findOne({ externalId: record.externalId });
+  const canonicalUrl = String(record.officialRegistrationUrl || record.sourceUrl || '').trim();
+  const urlRx = buildCanonicalUrlRegex(canonicalUrl);
+  const cleanTitle = String(record.title || '').trim();
+  const matchOr = [{ externalId: record.externalId }];
+  if (urlRx) {
+    matchOr.push({ officialRegistrationUrl: urlRx }, { sourceUrl: urlRx });
+  }
+  if (cleanTitle && record.sourcePlatform) {
+    matchOr.push({
+      sourcePlatform: record.sourcePlatform,
+      title: new RegExp(`^${escapeRegex(cleanTitle)}$`, 'i'),
+    });
+  }
+  const existing = await Hackathon.findOne({ $or: matchOr });
 
   // Never overwrite manual admin-edited hackathons
   if (existing && existing.sourcePlatform === 'manual') {
@@ -227,43 +328,49 @@ async function upsertHackathonFromFeed(record) {
     sourcePlatform: record.sourcePlatform,
   });
 
-  const { status, isArchived } = computeHackathonStatus({
+  const computedStatus = computeHackathonStatus({
     registrationStartDate: record.registrationStartDate,
     registrationDeadline: record.registrationDeadline,
     eventEndDate: record.eventEndDate,
   });
 
   if (existing) {
-    // Preserve admin featured toggle if already set
-    const preserveFeatured = existing.featured;
-    Object.assign(existing, {
-      ...record,
-      organizerId: org._id,
-      status,
-      isArchived,
-      featured: preserveFeatured || record.featured,
-      lastVerifiedAt: new Date(),
-    });
+    Object.assign(existing, mergeNonDestructiveHackathon(existing, record, org._id, computedStatus));
     await existing.save();
     return { action: 'updated', hackathon: existing };
   }
 
-  // Ensure unique slug
+  // Ensure unique slug and backfill coordinates for offline/hybrid hubs if missing
+  if (record.mode !== 'online' && (record.location?.lat == null || record.location?.lng == null)) {
+    const local = lookupLocalCoords(record.location?.city || '', record.location?.state || '');
+    if (local) {
+      record.location = { ...record.location, lat: local.lat, lng: local.lng };
+    }
+  }
+
   let candidateSlug = slugify(record.title) || slugify(record.externalId);
   const slugConflict = await Hackathon.findOne({ slug: candidateSlug });
   if (slugConflict) {
     candidateSlug = `${candidateSlug}-${slugify(record.externalId).slice(-8)}`;
   }
 
-  const created = await Hackathon.create({
-    ...record,
-    slug: candidateSlug,
-    organizerId: org._id,
-    status,
-    isArchived,
-    lastVerifiedAt: new Date(),
-  });
-  return { action: 'created', hackathon: created };
+  try {
+    const created = await Hackathon.create({
+      ...record,
+      slug: candidateSlug,
+      organizerId: org._id,
+      status: computedStatus.status,
+      isArchived: computedStatus.isArchived,
+      lastVerifiedAt: new Date(),
+    });
+    return { action: 'created', hackathon: created };
+  } catch (err) {
+    if (err?.code === 11000) {
+      const fallback = await Hackathon.findOne({ $or: [{ slug: candidateSlug }, { externalId: record.externalId }] });
+      if (fallback) return { action: 'skipped', hackathon: fallback };
+    }
+    throw err;
+  }
 }
 
 function parseUnstopItem(item) {
@@ -300,7 +407,13 @@ function parseUnstopItem(item) {
       }
       const rankLower = (p.rank || '').toLowerCase();
       const label = cash > 0 ? `${pCurr === 'USD' ? '$' : '₹'}${cash.toLocaleString('en-IN')}` : p.others || 'Certificate / Perks';
-      if (!first && (rankLower.includes('winner') && !rankLower.includes('runner')) || rankLower === '1' || rankLower.includes('first prize') || rankLower.includes('1st place')) {
+      if (
+        !first &&
+        ((rankLower.includes('winner') && !rankLower.includes('runner')) ||
+          rankLower === '1' ||
+          rankLower.includes('first prize') ||
+          rankLower.includes('1st place'))
+      ) {
         first = `${p.rank?.trim() || '1st Prize'}: ${label}`;
       } else if (!second && (rankLower.includes('1st runner') || rankLower.includes('second') || rankLower === '2' || rankLower.includes('2nd place'))) {
         second = `${p.rank?.trim() || '2nd Prize'}: ${label}`;
@@ -743,7 +856,21 @@ export async function enrichUnstopDetail(hackathon) {
   return job;
 }
 
+let activeSyncPromise = null;
+
 export async function syncAllSources() {
+  if (activeSyncPromise) {
+    return activeSyncPromise;
+  }
+  activeSyncPromise = runSyncAllSources().finally(() => {
+    activeSyncPromise = null;
+  });
+  return activeSyncPromise;
+}
+
+async function runSyncAllSources() {
+  await connectDB();
+
   const report = {
     startedAt: new Date().toISOString(),
     sources: {},

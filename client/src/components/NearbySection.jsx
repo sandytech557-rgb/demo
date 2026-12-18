@@ -15,6 +15,7 @@ import { formatINR } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import HackathonCard from './HackathonCard';
+import Pagination from './Pagination';
 
 const NearbyMap = lazy(() => import('./NearbyMap'));
 
@@ -47,12 +48,14 @@ export default function NearbySection({ onShownIdsChange }) {
   const [data, setData] = useState({ hackathons: [], onlineHackathons: [], stats: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [nearbyPage, setNearbyPage] = useState(1);
+  const NEARBY_PAGE_SIZE = 12;
 
   const fetchNearby = useCallback(
     async ({ lat, lng, city, state, pinCode, radius = radiusKm, prize = minPrize, m = mode, evDate = eventDate }) => {
       setLoading(true);
       setError('');
+      setNearbyPage(1);
       try {
         const params = new URLSearchParams();
         if (lat != null && lng != null) {
@@ -416,7 +419,7 @@ export default function NearbySection({ onShownIdsChange }) {
           <div className="flex items-end">
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-4 py-2 text-sm font-bold text-white transition hover:brightness-110"
+              className="hs-btn-primary flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold"
             >
               <Search className="h-4 w-4" />
               Apply Location
@@ -508,7 +511,7 @@ export default function NearbySection({ onShownIdsChange }) {
 
       {/* Average Prize Benchmark + Interactive Map */}
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
-        <div className="flex flex-col justify-between rounded-2xl border border-[#293047] bg-gradient-to-br from-[#171E30] via-[#111827] to-[#202A40] p-6 shadow-lg lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#293047] bg-[#171E30] p-6 shadow-sm lg:col-span-5">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7049F5]/40 bg-[#7049F5]/15 px-3 py-1 text-xs font-semibold text-purple-200">
               <BarChart3 className="h-3.5 w-3.5" />
@@ -549,7 +552,7 @@ export default function NearbySection({ onShownIdsChange }) {
       {/* Cards Grid */}
       <div className="mt-6">
         {loading ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-80 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] p-5">
                 <div className="h-24 rounded-xl bg-[#202A40]" />
@@ -570,46 +573,46 @@ export default function NearbySection({ onShownIdsChange }) {
             </button>
           </div>
         ) : data.hackathons.length === 0 ? (
-          <div className="rounded-2xl border border-[#293047] bg-[#171E30] p-8 text-center">
-            <MapPin className="mx-auto h-10 w-10 text-[#94A3B8]/40" />
-            <h3 className="mt-3 text-base font-bold text-[#F8FAFC]">No nearby hackathons in this radius</h3>
-            <p className="mt-1 text-sm text-[#94A3B8]">
-              Expand your distance filter to <strong>Within 100 km</strong> or <strong>All India</strong>.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setRadiusKm('all');
-                fetchNearby({ lat: coords.lat, lng: coords.lng, city: manualCity, state: manualState, radius: 'all' });
-              }}
-              className="mt-4 rounded-xl bg-[#398BFF] px-4 py-2 text-xs font-bold text-white"
-            >
-              Show All Indian Offline &amp; Hybrid Events
-            </button>
-          </div>
+          mode === 'online' && data.onlineHackathons?.length > 0 ? null : (
+            <div className="rounded-2xl border border-[#293047] bg-[#171E30] p-8 text-center">
+              <MapPin className="mx-auto h-10 w-10 text-[#94A3B8]/40" />
+              <h3 className="mt-3 text-base font-bold text-[#F8FAFC]">No nearby hackathons in this radius</h3>
+              <p className="mt-1 text-sm text-[#94A3B8]">
+                Expand your distance filter to <strong>Within 100 km</strong> or <strong>All India</strong>.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRadiusKm('all');
+                  fetchNearby({ lat: coords.lat, lng: coords.lng, city: manualCity, state: manualState, radius: 'all' });
+                }}
+                className="mt-4 rounded-xl bg-[#398BFF] px-4 py-2 text-xs font-bold text-white"
+              >
+                Show All Indian Offline &amp; Hybrid Events
+              </button>
+            </div>
+          )
         ) : (
           <>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {data.hackathons.slice(0, visibleCount).map((h) => (
-                <HackathonCard
-                  key={h._id}
-                  hackathon={h}
-                  variant="nearby"
-                  averagePrizePoolInr={data.stats?.averagePrizePoolInr || 0}
-                />
-              ))}
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {data.hackathons
+                .slice((nearbyPage - 1) * NEARBY_PAGE_SIZE, nearbyPage * NEARBY_PAGE_SIZE)
+                .map((h) => (
+                  <HackathonCard
+                    key={h._id}
+                    hackathon={h}
+                    variant="nearby"
+                    averagePrizePoolInr={data.stats?.averagePrizePoolInr || 0}
+                  />
+                ))}
             </div>
-            {data.hackathons.length > visibleCount && (
-              <div className="mt-6 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount((prev) => prev + 12)}
-                  className="rounded-xl border border-[#293047] bg-[#171E30] px-5 py-2.5 text-xs font-bold text-[#F8FAFC] transition hover:border-[#7049F5]/60 hover:bg-[#202A40]"
-                >
-                  Show More Nearby Events ({data.hackathons.length - visibleCount} remaining)
-                </button>
-              </div>
-            )}
+            <Pagination
+              currentPage={nearbyPage}
+              totalPages={Math.max(1, Math.ceil(data.hackathons.length / NEARBY_PAGE_SIZE))}
+              totalItems={data.hackathons.length}
+              pageSize={NEARBY_PAGE_SIZE}
+              onPageChange={(nextPage) => setNearbyPage(nextPage)}
+            />
           </>
         )}
       </div>
@@ -631,7 +634,7 @@ export default function NearbySection({ onShownIdsChange }) {
               </p>
             </div>
           </div>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {data.onlineHackathons.map((h) => (
               <HackathonCard key={h._id} hackathon={h} />
             ))}

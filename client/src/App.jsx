@@ -7,6 +7,7 @@ import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import PageTransition from './components/PageTransition';
+import ScrollManager from './components/ScrollManager';
 import HomePage from './pages/HomePage';
 
 const HackathonDetailsPage = lazy(() => import('./pages/HackathonDetailsPage'));
@@ -16,12 +17,13 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 
 function RouteLoader() {
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-12 sm:px-6">
+    <div className="w-full space-y-5 px-4 py-8 sm:px-6 lg:px-10">
       <div className="h-56 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-3 xl:grid-cols-4">
         <div className="h-44 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
         <div className="h-44 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
         <div className="h-44 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
+        <div className="hidden h-44 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] xl:block" />
       </div>
     </div>
   );
@@ -34,9 +36,10 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <BrowserRouter>
-              <div className="flex min-h-screen flex-col bg-[#090D18] text-[#F8FAFC]">
+              <ScrollManager />
+              <div className="flex min-h-[100dvh] w-full flex-col bg-[#090D18] text-[#F8FAFC]">
                 <Navbar />
-                <div className="flex-1">
+                <div className="flex flex-1 flex-col">
                   <Suspense fallback={<RouteLoader />}>
                     <PageTransition>
                       <Routes>

@@ -11,13 +11,20 @@ import { appCache } from '../utils/cache.js';
 import { geocodeLocation } from '../utils/geo.js';
 import { recordFailedRegistration } from '../utils/metrics.js';
 import { handleRouteError } from '../utils/errorHandler.js';
+import { isValidHttpUrl } from '../utils/validate.js';
+import {
+  hasAuthenticVerification,
+  normalizeRegistrationDoc,
+  PROGRESS_STAGES,
+  REGISTRATION_STATES,
+} from '../services/registrationService.js';
 
 const router = express.Router();
 
 async function getHackathonEligibilityMeta(hackathonId) {
   const { value } = await appCache.getOrSet(`hackathons:meta:${hackathonId}`, 30_000, async () =>
     Hackathon.findById(hackathonId)
-      .select('verified isArchived status registrationDeadline eventEndDate eligibleBranches')
+      .select('verified isArchived status registrationDeadline eventEndDate eligibleBranches officialRegistrationUrl')
       .maxTimeMS(3500)
       .lean()
   );
@@ -105,81 +112,266 @@ router.delete('/saved/:hackathonId', writeLimiter, async (req, res) => {
   }
 });
 
+async function validateRegistrationPreconditions(
+  req,
+  res,
+  hackathonId,
+  { requireOfficialUrl = true, checkEligibility = true } = {}
+) {
+  if (!mongoose.Types.ObjectId.isValid(hackathonId)) {
+    recordFailedRegistration();
+    res.status(400).json({ error: 'Invalid hackathon ID.' });
+    return null;
+  }
+
+  const meta = await getHackathonEligibilityMeta(hackathonId);
+  if (!meta) {
+    recordFailedRegistration();
+    res.status(404).json({ error: 'Hackathon not found.' });
+    return null;
+  }
+  if (!meta.verified) {
+    recordFailedRegistration();
+    res.status(400).json({ error: 'This hackathon is pending verification and cannot accept registrations.' });
+    return null;
+  }
+
+  if (requireOfficialUrl && !isValidHttpUrl(meta.officialRegistrationUrl)) {
+    recordFailedRegistration();
+    res.status(400).json({ error: 'Official registration URL is invalid or unavailable for this hackathon.' });
+    return null;
+  }
+
+  const effectiveDeadline = meta.registrationDeadline || meta.eventEndDate;
+  if (meta.isArchived || meta.status === 'expired' || (effectiveDeadline && new Date(effectiveDeadline) < new Date())) {
+    recordFailedRegistration();
+    res.status(400).json({ error: 'Registration deadline has passed for this hackathon.' });
+    return null;
+  }
+
+  if (checkEligibility && !isStudentBranchEligible(req.user.branch, meta.eligibleBranches)) {
+    recordFailedRegistration();
+    res.status(403).json({
+      error: `Your branch (${req.user.branch}) is not listed among eligible branches (${meta.eligibleBranches.join(', ')}).`,
+    });
+    return null;
+  }
+
+  return meta;
+}
+
+async function handleRecordLinkVisit(req, res) {
+  try {
+    const { hackathonId } = req.params;
+    const meta = await validateRegistrationPreconditions(req, res, hackathonId, {
+      requireOfficialUrl: true,
+      checkEligibility: false,
+    });
+    if (!meta) return undefined;
+
+    const now = new Date();
+    const existingRaw = await Registration.findOne({ userId: req.user._id, hackathonId })
+      .maxTimeMS(3500)
+      .lean();
+    const existingNorm = normalizeRegistrationDoc(existingRaw);
+
+    if (
+      existingNorm &&
+      (existingNorm.status === REGISTRATION_STATES.SELF_REPORTED ||
+        existingNorm.status === REGISTRATION_STATES.VERIFIED)
+    ) {
+      const updated = await Registration.findByIdAndUpdate(
+        existingRaw._id,
+        { $set: { lastVisitedAt: now }, $inc: { visitCount: 1 } },
+        { new: true, maxTimeMS: 3500 }
+      ).lean();
+      return res.status(200).json({
+        registration: normalizeRegistrationDoc(updated),
+        visited: true,
+        preservedExistingStatus: true,
+      });
+    }
+
+    let saved;
+    try {
+      saved = await Registration.findOneAndUpdate(
+        { userId: req.user._id, hackathonId },
+        {
+          $set: {
+            status: REGISTRATION_STATES.LINK_VISITED,
+            progressStage: 'none',
+            lastVisitedAt: now,
+            registeredAt: null,
+            needsReview: false,
+            verification: { source: 'none', referenceId: '', confirmedAt: null, provider: '' },
+          },
+          $setOnInsert: {
+            userId: req.user._id,
+            hackathonId,
+            visitedAt: now,
+          },
+          $inc: { visitCount: 1 },
+        },
+        { upsert: true, new: true, maxTimeMS: 3500 }
+      ).lean();
+    } catch (err) {
+      if (err?.code === 11000) {
+        saved = await Registration.findOneAndUpdate(
+          { userId: req.user._id, hackathonId },
+          { $set: { lastVisitedAt: now }, $inc: { visitCount: 1 } },
+          { new: true, maxTimeMS: 3500 }
+        ).lean();
+      } else {
+        throw err;
+      }
+    }
+
+    return res.status(existingRaw ? 200 : 201).json({
+      registration: normalizeRegistrationDoc(saved),
+      visited: true,
+      message: 'Official registration link visit recorded. Confirm registration after submitting on the organizer portal.',
+    });
+  } catch (err) {
+    return handleRouteError(res, err, 'Could not record registration link visit.');
+  }
+}
+
+async function handleSelfReportRegistration(req, res) {
+  try {
+    const { hackathonId } = req.params;
+    const { confirmed, status, progressStage, teamName = '', notes = '' } = req.body || {};
+
+    if (status === REGISTRATION_STATES.VERIFIED) {
+      recordFailedRegistration();
+      return res.status(403).json({
+        error: 'Verified registration status can only be confirmed through an authorized organizer integration.',
+      });
+    }
+
+    if (confirmed !== true) {
+      recordFailedRegistration();
+      return res.status(400).json({
+        error: 'Explicit confirmation (confirmed: true) is required after completing registration on the official portal.',
+      });
+    }
+
+    const meta = await validateRegistrationPreconditions(req, res, hackathonId, {
+      requireOfficialUrl: true,
+      checkEligibility: true,
+    });
+    if (!meta) return undefined;
+
+    const cleanStage =
+      progressStage && PROGRESS_STAGES.has(progressStage) && progressStage !== 'none'
+        ? progressStage
+        : 'registered';
+    const cleanTeamName = String(teamName).trim().slice(0, 100);
+    const cleanNotes = String(notes).trim().slice(0, 500);
+    const now = new Date();
+
+    // Atomic insert first (enforced by unique compound index { userId: 1, hackathonId: 1 })
+    try {
+      const reg = await Registration.create({
+        userId: req.user._id,
+        hackathonId,
+        status: REGISTRATION_STATES.SELF_REPORTED,
+        progressStage: cleanStage,
+        selfReportedAt: now,
+        registeredAt: now,
+        teamName: cleanTeamName,
+        notes: cleanNotes,
+        needsReview: false,
+        verification: { source: 'none', referenceId: '', confirmedAt: null, provider: '' },
+      });
+      return res.status(201).json({
+        registration: normalizeRegistrationDoc(reg.toObject()),
+        message: 'Saved as Self-Reported Registration.',
+      });
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+
+      // Record exists (e.g. student previously visited link, or concurrent self-report race).
+      // Only atomically promote if currently not_registered / link_visited / unconfirmed legacy record.
+      const upgraded = await Registration.findOneAndUpdate(
+        {
+          userId: req.user._id,
+          hackathonId,
+          $or: [
+            { status: { $in: [REGISTRATION_STATES.NOT_REGISTERED, REGISTRATION_STATES.LINK_VISITED, 'clicked_official'] } },
+            { status: 'registered', needsReview: true },
+          ],
+        },
+        {
+          $set: {
+            status: REGISTRATION_STATES.SELF_REPORTED,
+            progressStage: cleanStage,
+            selfReportedAt: now,
+            registeredAt: now,
+            needsReview: false,
+            ...(cleanTeamName ? { teamName: cleanTeamName } : {}),
+            ...(cleanNotes ? { notes: cleanNotes } : {}),
+            verification: { source: 'none', referenceId: '', confirmedAt: null, provider: '' },
+          },
+        },
+        { new: true, maxTimeMS: 3500 }
+      ).lean();
+
+      if (upgraded) {
+        return res.status(200).json({
+          registration: normalizeRegistrationDoc(upgraded),
+          message: 'Saved as Self-Reported Registration.',
+        });
+      }
+
+      const existing = await Registration.findOne({ userId: req.user._id, hackathonId }).maxTimeMS(2500).lean();
+      if (existing && hasAuthenticVerification(existing)) {
+        return res.status(409).json({
+          error: 'Your registration for this hackathon is already verified.',
+        });
+      }
+      return res.status(409).json({
+        error: 'You have already marked yourself as registered for this hackathon.',
+      });
+    }
+  } catch (err) {
+    recordFailedRegistration();
+    return handleRouteError(res, err, 'Could not save self-reported registration in database.');
+  }
+}
+
 router.get('/registrations', async (req, res) => {
   try {
-    const regs = await Registration.find({ userId: req.user._id })
+    const regs = await Registration.find({
+      userId: req.user._id,
+      status: { $ne: REGISTRATION_STATES.NOT_REGISTERED },
+    })
       .populate('hackathonId')
-      .sort({ registeredAt: -1 })
+      .sort({ updatedAt: -1 })
       .maxTimeMS(3500)
       .lean();
     res.json({
-      registrations: regs.filter((r) => r.hackathonId),
+      registrations: regs.filter((r) => r.hackathonId).map(normalizeRegistrationDoc),
     });
   } catch (err) {
     return handleRouteError(res, err, 'Could not load registrations.');
   }
 });
 
+router.post('/registrations/:hackathonId/visit', writeLimiter, handleRecordLinkVisit);
+
+router.post('/registrations/:hackathonId/self-report', writeLimiter, handleSelfReportRegistration);
+
 router.post('/registrations/:hackathonId', writeLimiter, async (req, res) => {
-  try {
-    const { hackathonId } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(hackathonId)) {
-      recordFailedRegistration();
-      return res.status(400).json({ error: 'Invalid hackathon ID.' });
-    }
-
-    const meta = await getHackathonEligibilityMeta(hackathonId);
-    if (!meta) {
-      recordFailedRegistration();
-      return res.status(404).json({ error: 'Hackathon not found.' });
-    }
-    if (!meta.verified) {
-      recordFailedRegistration();
-      return res.status(400).json({ error: 'This hackathon is pending verification and cannot accept registrations.' });
-    }
-
-    const effectiveDeadline = meta.registrationDeadline || meta.eventEndDate;
-    if (meta.isArchived || meta.status === 'expired' || (effectiveDeadline && new Date(effectiveDeadline) < new Date())) {
-      recordFailedRegistration();
-      return res.status(400).json({ error: 'Registration deadline has passed for this hackathon.' });
-    }
-
-    if (!isStudentBranchEligible(req.user.branch, meta.eligibleBranches)) {
-      recordFailedRegistration();
-      return res.status(403).json({
-        error: `Your branch (${req.user.branch}) is not listed among eligible branches (${meta.eligibleBranches.join(', ')}).`,
-      });
-    }
-
-    const allowedStatuses = ['clicked_official', 'registered', 'participating', 'submitted'];
-    const { status = 'registered', teamName = '', notes = '' } = req.body || {};
-    const normalizedStatus = allowedStatuses.includes(status) ? status : 'registered';
-    const cleanTeamName = String(teamName).slice(0, 100);
-    const cleanNotes = String(notes).slice(0, 500);
-
-    // Atomic insert enforced by unique compound index { userId: 1, hackathonId: 1 }
-    try {
-      const reg = await Registration.create({
-        userId: req.user._id,
-        hackathonId,
-        status: normalizedStatus,
-        teamName: cleanTeamName,
-        notes: cleanNotes,
-        registeredAt: new Date(),
-      });
-      return res.status(201).json({ registration: reg, message: 'Registration confirmed.' });
-    } catch (err) {
-      if (err?.code === 11000) {
-        return res.status(409).json({
-          error: 'You are already registered for this hackathon.',
-        });
-      }
-      throw err;
-    }
-  } catch (err) {
-    recordFailedRegistration();
-    return handleRouteError(res, err, 'Could not confirm hackathon registration in database.');
+  const { status } = req.body || {};
+  if (status === REGISTRATION_STATES.VERIFIED) {
+    return res.status(403).json({
+      error: 'Verified registration status requires authentic organizer confirmation or an authorized API integration.',
+    });
   }
+  if (status === REGISTRATION_STATES.LINK_VISITED || status === 'clicked_official') {
+    return handleRecordLinkVisit(req, res);
+  }
+  return handleSelfReportRegistration(req, res);
 });
 
 router.put('/registrations/:hackathonId', writeLimiter, async (req, res) => {
@@ -188,27 +380,73 @@ router.put('/registrations/:hackathonId', writeLimiter, async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(hackathonId)) {
       return res.status(400).json({ error: 'Invalid hackathon ID.' });
     }
-    const allowedStatuses = ['clicked_official', 'registered', 'participating', 'submitted'];
-    const { status, teamName, notes } = req.body || {};
+
+    const { status, progressStage, teamName, notes, confirmed } = req.body || {};
+    if (status === REGISTRATION_STATES.VERIFIED) {
+      return res.status(403).json({
+        error: 'Verified registration status can only be set by authentic organizer confirmation or authorized API integration.',
+      });
+    }
+
+    const existing = await Registration.findOne({ userId: req.user._id, hackathonId }).maxTimeMS(3500).lean();
+    if (!existing) {
+      return res.status(404).json({ error: 'Registration record not found.' });
+    }
+
+    const isVerified = existing.status === REGISTRATION_STATES.VERIFIED && hasAuthenticVerification(existing);
+    if (isVerified && status !== undefined && status !== REGISTRATION_STATES.VERIFIED) {
+      return res.status(403).json({
+        error: 'Verified registrations cannot be manually modified.',
+      });
+    }
+
+    if (status === REGISTRATION_STATES.NOT_REGISTERED) {
+      await Registration.deleteOne({ userId: req.user._id, hackathonId }).maxTimeMS(3500);
+      return res.json({ removed: true, status: REGISTRATION_STATES.NOT_REGISTERED, registration: null });
+    }
+
     const updates = {};
     if (status !== undefined) {
-      if (!allowedStatuses.includes(status)) {
+      if (status === REGISTRATION_STATES.SELF_REPORTED) {
+        if (existing.status !== REGISTRATION_STATES.SELF_REPORTED && confirmed !== true) {
+          return res.status(400).json({
+            error: 'Explicit confirmation (confirmed: true) is required to mark as registered.',
+          });
+        }
+        updates.status = REGISTRATION_STATES.SELF_REPORTED;
+        updates.selfReportedAt = existing.selfReportedAt || new Date();
+        updates.registeredAt = existing.registeredAt || new Date();
+        updates.needsReview = false;
+        if (!existing.progressStage || existing.progressStage === 'none') {
+          updates.progressStage = 'registered';
+        }
+      } else if (status === REGISTRATION_STATES.LINK_VISITED) {
+        updates.status = REGISTRATION_STATES.LINK_VISITED;
+        updates.progressStage = 'none';
+        updates.registeredAt = null;
+        updates.needsReview = false;
+      } else {
         return res.status(400).json({ error: 'Invalid registration status.' });
       }
-      updates.status = status;
     }
-    if (teamName !== undefined) updates.teamName = String(teamName).slice(0, 100);
-    if (notes !== undefined) updates.notes = String(notes).slice(0, 500);
+
+    if (progressStage !== undefined) {
+      if (!PROGRESS_STAGES.has(progressStage)) {
+        return res.status(400).json({ error: 'Invalid progress stage.' });
+      }
+      updates.progressStage = progressStage;
+    }
+
+    if (teamName !== undefined) updates.teamName = String(teamName).trim().slice(0, 100);
+    if (notes !== undefined) updates.notes = String(notes).trim().slice(0, 500);
 
     const reg = await Registration.findOneAndUpdate(
       { userId: req.user._id, hackathonId },
       { $set: updates },
       { new: true, maxTimeMS: 3500 }
-    );
-    if (!reg) {
-      return res.status(404).json({ error: 'Registration record not found.' });
-    }
-    res.json({ registration: reg });
+    ).lean();
+
+    res.json({ registration: normalizeRegistrationDoc(reg) });
   } catch (err) {
     return handleRouteError(res, err, 'Could not update registration.');
   }
@@ -255,16 +493,26 @@ router.get('/notifications', async (req, res) => {
       }
     }
 
-    for (const reg of regDocs) {
-      const h = reg.hackathonId;
-      if (!h) continue;
+    for (const rawReg of regDocs) {
+      const reg = normalizeRegistrationDoc(rawReg);
+      const h = reg?.hackathonId;
+      if (!h || reg.status === REGISTRATION_STATES.NOT_REGISTERED) continue;
+      let title = `Registration link visited: ${h.title}`;
+      let message = `Open your dashboard or event page to mark as registered if you finished applying on ${h.organizerName}.`;
+      if (reg.status === REGISTRATION_STATES.VERIFIED) {
+        title = `Verified registration: ${h.title}`;
+        message = `Confirmed via official organizer integration • ${h.organizerName}`;
+      } else if (reg.status === REGISTRATION_STATES.SELF_REPORTED) {
+        title = `Self-reported registration: ${h.title}`;
+        message = `Marked as self-reported${reg.progressStage && reg.progressStage !== 'registered' ? ` (${reg.progressStage})` : ''} • ${h.organizerName}`;
+      }
       notifications.push({
         id: `reg-status-${reg._id}`,
         type: 'registration',
-        title: `Registered: ${h.title}`,
-        message: `Status: ${reg.status} • Organized by ${h.organizerName}`,
+        title,
+        message,
         link: `/hackathons/${h.slug || h._id}`,
-        date: reg.registeredAt,
+        date: reg.selfReportedAt || reg.registeredAt || reg.lastVisitedAt || reg.visitedAt || reg.updatedAt,
       });
     }
 

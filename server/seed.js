@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { User } from './models/User.js';
 import { Hackathon } from './models/Hackathon.js';
 import { syncAllSources } from './services/syncService.js';
+import { migrateLegacyRegistrations } from './services/registrationService.js';
 
 export async function ensureInitialData({ serverlessColdStart = false } = {}) {
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@hacksphere.in').toLowerCase();
@@ -41,6 +42,17 @@ export async function ensureInitialData({ serverlessColdStart = false } = {}) {
       } catch (err) {
         if (err?.code !== 11000) throw err;
       }
+    }
+  }
+
+  if (isPrimaryWorker) {
+    try {
+      const mig = await migrateLegacyRegistrations();
+      if (mig.scanned > 0) {
+        console.log('[Migration] Corrected legacy registrations:', JSON.stringify(mig));
+      }
+    } catch (err) {
+      console.warn('[Migration] Registration migration skipped:', err.message);
     }
   }
 

@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import HackysyLogo from './HackysyLogo';
+import { resetScrollToTop } from './ScrollManager';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useSound } from '../context/SoundContext';
@@ -25,7 +26,7 @@ import { apiFetch } from '../utils/api';
 import { formatINR } from '../utils/format';
 
 export default function Navbar() {
-  const { user, savedIds, logout } = useAuth();
+  const { user, savedIds, registrations, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { soundEnabled, volume, toggleSound, setVolume, playSound } = useSound();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -94,7 +95,7 @@ export default function Navbar() {
     return () => {
       active = false;
     };
-  }, [user, savedIds.length]);
+  }, [user, savedIds.length, registrations.length]);
 
   useEffect(() => {
     if (!searchOpen || !quickQuery.trim()) {
@@ -135,26 +136,33 @@ export default function Navbar() {
     manualNavLockRef.current = Date.now() + 1000;
     setActiveSection(sectionId);
     if (location.pathname !== '/') {
-      navigate('/');
-      setTimeout(() => scrollToSection(sectionId), 250);
+      navigate(`/#${sectionId}`);
     } else {
       scrollToSection(sectionId);
     }
   };
 
+  const handleHomeNavClick = () => {
+    playSound('navClick');
+    setMobileOpen(false);
+    manualNavLockRef.current = Date.now() + 1000;
+    setActiveSection('home');
+    resetScrollToTop();
+  };
+
   return (
     <header
-      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full border-b transition-shadow duration-200 ${
         scrolled
-          ? 'border-[#293047] bg-[#090D18]/95 shadow-lg shadow-black/25 backdrop-blur-xl'
-          : 'border-[#293047]/60 bg-[#090D18]/80 backdrop-blur-md'
+          ? 'border-[#293047] bg-[#0D1320] shadow-md'
+          : 'border-[#293047] bg-[#0D1320]'
       }`}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="flex w-full items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
         {/* Left: Logo */}
         <Link
           to="/"
-          onClick={() => setMobileOpen(false)}
+          onClick={handleHomeNavClick}
           className="flex items-center"
           aria-label="HACKYSY Home"
         >
@@ -165,11 +173,7 @@ export default function Navbar() {
         <nav className="hidden items-center gap-1 lg:flex">
           <Link
             to="/"
-            onClick={() => {
-              playSound('navClick');
-              manualNavLockRef.current = Date.now() + 1000;
-              setActiveSection('home');
-            }}
+            onClick={handleHomeNavClick}
             data-active={location.pathname === '/' && activeSection === 'home'}
             className={`nav-link-white-hover rounded-xl px-3.5 py-2 text-sm font-semibold ${
               location.pathname === '/' && activeSection === 'home'
@@ -402,7 +406,7 @@ export default function Navbar() {
                     className="h-6 w-6 rounded-full object-cover ring-1 ring-[#6366F1]/50"
                   />
                 ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-xs font-bold text-white">
+                  <span className="hs-btn-primary flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
                     {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
                   </span>
                 )}
@@ -505,8 +509,8 @@ export default function Navbar() {
           <div className="flex flex-col gap-1.5">
             <Link
               to="/"
-              onClick={() => setMobileOpen(false)}
-              data-active={location.pathname === '/'}
+              onClick={handleHomeNavClick}
+              data-active={location.pathname === '/' && activeSection === 'home'}
               className="nav-link-white-hover rounded-xl px-3 py-2.5 text-sm font-medium text-[#F8FAFC]"
             >
               Home
@@ -514,6 +518,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => handleSectionNav('featured')}
+              data-active={location.pathname === '/' && activeSection === 'featured'}
               className="nav-link-white-hover rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8]"
             >
               Featured Hackathons
@@ -521,21 +526,23 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => handleSectionNav('nearby')}
-              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#171E30] hover:text-[#F8FAFC]"
+              data-active={location.pathname === '/' && activeSection === 'nearby'}
+              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
             >
               Nearby Hackathons
             </button>
             <button
               type="button"
               onClick={() => handleSectionNav('explore')}
-              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#171E30] hover:text-[#F8FAFC]"
+              data-active={location.pathname === '/' && activeSection === 'explore'}
+              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
             >
               Explore All
             </button>
             <Link
               to="/saved"
               onClick={() => setMobileOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-[#94A3B8] hover:bg-[#171E30] hover:text-[#F8FAFC]"
+              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
             >
               <span>Saved Hackathons</span>
               {savedIds.length > 0 && (
@@ -547,23 +554,10 @@ export default function Navbar() {
             <Link
               to="/dashboard"
               onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#94A3B8] hover:bg-[#171E30] hover:text-[#F8FAFC]"
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
             >
               Student Dashboard
             </Link>
-            {/* Light / Dark Theme Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              playSound('toggle');
-              toggleTheme();
-            }}
-            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#293047] bg-[#171E30] text-[#94A3B8] transition hover:border-[#7049F5]/60 hover:text-[#F8FAFC]"
-          >
-            {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-[#7049F5]" />}
-          </button>
 
           {user?.role === 'admin' && (
               <Link
@@ -595,7 +589,7 @@ export default function Navbar() {
                         className="h-7 w-7 rounded-full object-cover"
                       />
                     ) : (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#7049F5] to-[#398BFF] text-xs font-bold text-white">
+                      <span className="hs-btn-primary flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">
                         {user.fullName?.charAt(0)?.toUpperCase() || 'S'}
                       </span>
                     )}

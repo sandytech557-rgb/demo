@@ -5,6 +5,7 @@ import { Registration } from '../models/Registration.js';
 import { User } from '../models/User.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { markExpiredHackathons, syncAllSources } from '../services/syncService.js';
+import { normalizeRegistrationDoc } from '../services/registrationService.js';
 import { handleRouteError } from '../utils/errorHandler.js';
 import {
   createHackathonHandler,
@@ -18,16 +19,29 @@ router.use(requireAuth, requireAdmin);
 
 router.get('/overview', async (_req, res) => {
   try {
-    const [totalHackathons, verifiedCount, featuredCount, expiredCount, totalStudents, totalRegistrations, totalOrganizers] =
-      await Promise.all([
-        Hackathon.countDocuments(),
-        Hackathon.countDocuments({ verified: true, isArchived: false }),
-        Hackathon.countDocuments({ featured: true, isArchived: false }),
-        Hackathon.countDocuments({ isArchived: true }),
-        User.countDocuments({ role: 'student' }),
-        Registration.countDocuments(),
-        Organizer.countDocuments(),
-      ]);
+    const [
+      totalHackathons,
+      verifiedCount,
+      featuredCount,
+      expiredCount,
+      totalStudents,
+      totalRegistrations,
+      selfReportedRegistrations,
+      verifiedRegistrations,
+      linkVisits,
+      totalOrganizers,
+    ] = await Promise.all([
+      Hackathon.countDocuments(),
+      Hackathon.countDocuments({ verified: true, isArchived: false }),
+      Hackathon.countDocuments({ featured: true, isArchived: false }),
+      Hackathon.countDocuments({ isArchived: true }),
+      User.countDocuments({ role: 'student' }),
+      Registration.countDocuments({ status: { $in: ['self_reported', 'verified'] } }),
+      Registration.countDocuments({ status: 'self_reported' }),
+      Registration.countDocuments({ status: 'verified' }),
+      Registration.countDocuments({ status: 'link_visited' }),
+      Organizer.countDocuments(),
+    ]);
 
     res.json({
       stats: {
@@ -37,6 +51,9 @@ router.get('/overview', async (_req, res) => {
         expiredCount,
         totalStudents,
         totalRegistrations,
+        selfReportedRegistrations,
+        verifiedRegistrations,
+        linkVisits,
         totalOrganizers,
       },
     });
@@ -90,14 +107,14 @@ router.post('/expire-sweep', async (_req, res) => {
 
 router.get('/registrations', async (_req, res) => {
   try {
-    const registrations = await Registration.find()
+    const raw = await Registration.find()
       .populate('userId', 'fullName email collegeName branch currentYear graduationYear city state')
       .populate('hackathonId', 'title organizerName registrationDeadline mode prizePoolDisplay')
-      .sort({ registeredAt: -1 })
+      .sort({ updatedAt: -1 })
       .limit(100)
       .maxTimeMS(3500)
       .lean();
-    res.json({ registrations });
+    res.json({ registrations: raw.map(normalizeRegistrationDoc) });
   } catch (err) {
     return handleRouteError(res, err, 'Admin operation failed.');
   }

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowLeft,
   Award,
   BadgeCheck,
@@ -24,13 +25,17 @@ import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
 import AnimatedCounter from '../components/AnimatedCounter';
+import RegistrationConfirmModal from '../components/RegistrationConfirmModal';
 import {
   formatDate,
   formatDateTime,
   formatINR,
   getCountdownParts,
   getModeBadge,
+  getRegistrationStateMeta,
   getStatusBadge,
+  getUrlHostname,
+  isValidOfficialUrl,
 } from '../utils/format';
 
 const NearbyMap = lazy(() => import('../components/NearbyMap'));
@@ -38,7 +43,15 @@ const NearbyMap = lazy(() => import('../components/NearbyMap'));
 export default function HackathonDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, savedIds, toggleSave, trackRegistration } = useAuth();
+  const {
+    user,
+    savedIds,
+    toggleSave,
+    recordRegistrationVisit,
+    confirmSelfRegistration,
+    removeRegistration,
+    getRegistrationForHackathon,
+  } = useAuth();
   const { playSound } = useSound();
   const { showToast } = useToast();
   const [bookmarkAnim, setBookmarkAnim] = useState('');
@@ -48,9 +61,13 @@ export default function HackathonDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [trackNotice, setTrackNotice] = useState('');
+  const [portalWarning, setPortalWarning] = useState('');
   const [actionError, setActionError] = useState('');
   const [savingBookmark, setSavingBookmark] = useState(false);
-  const [confirmingReg, setConfirmingReg] = useState(false);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
+  const [removingReg, setRemovingReg] = useState(false);
   const [countdown, setCountdown] = useState(null);
 
   useEffect(() => {
@@ -58,6 +75,9 @@ export default function HackathonDetailsPage() {
     async function load() {
       setLoading(true);
       setError('');
+      setPortalWarning('');
+      setActionError('');
+      setTrackNotice('');
       try {
         const res = await apiFetch(`/hackathons/${id}`);
         if (!active) return;
@@ -70,11 +90,10 @@ export default function HackathonDetailsPage() {
       }
     }
     load();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, user?._id]);
 
   // Keep live countdown ticking
   useEffect(() => {
@@ -87,7 +106,7 @@ export default function HackathonDetailsPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
         <div className="h-72 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30]" />
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <div className="h-96 animate-pulse rounded-2xl border border-[#293047] bg-[#171E30] lg:col-span-8" />
@@ -99,28 +118,34 @@ export default function HackathonDetailsPage() {
 
   if (error || !hackathon) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-extrabold text-[#F8FAFC]">Hackathon Not Found</h1>
-        <p className="mt-2 text-sm text-[#94A3B8]">{error || 'This hackathon may have been removed.'}</p>
-        <Link
-          to="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-5 py-2.5 text-sm font-bold text-white"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Hackathons
-        </Link>
+      <div className="w-full px-4 py-20 text-center sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[#293047] bg-[#171E30] p-8">
+          <h1 className="text-2xl font-extrabold text-[#F8FAFC]">Hackathon Not Found</h1>
+          <p className="mt-2 text-sm text-[#94A3B8]">{error || 'This hackathon may have been removed.'}</p>
+          <Link
+            to="/"
+            className="hs-btn-primary mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Hackathons
+          </Link>
+        </div>
       </div>
     );
   }
 
+  const activeRegistration = registration ?? getRegistrationForHackathon(hackathon._id);
+  const regStateMeta = getRegistrationStateMeta(activeRegistration);
+  const isSelfOrVerified = regStateMeta.state === 'self_reported' || regStateMeta.state === 'verified';
+
   const isSaved = savedIds.includes(hackathon._id);
   const statusBadge = getStatusBadge(hackathon.status);
   const modeBadge = getModeBadge(hackathon.mode);
-  const isValidOfficialUrl = /^https?:\/\/.+/i.test(hackathon.officialRegistrationUrl || '');
-  const deadlinePassed =
-    Boolean(hackathon.registrationDeadline) && new Date(hackathon.registrationDeadline) < new Date();
+  const hasValidOfficialUrl = isValidOfficialUrl(hackathon.officialRegistrationUrl);
+  const effectiveDeadline = hackathon.registrationDeadline || hackathon.eventEndDate;
+  const deadlinePassed = Boolean(effectiveDeadline) && new Date(effectiveDeadline) < new Date();
   const isClosed = hackathon.isArchived || hackathon.status === 'expired' || deadlinePassed;
-  const cannotRegister = isClosed || !isValidOfficialUrl;
+  const cannotRegister = isClosed || !hasValidOfficialUrl;
 
   const handleSave = async () => {
     if (savingBookmark) return;
@@ -151,7 +176,10 @@ export default function HackathonDetailsPage() {
   };
 
   const handleRegisterClick = async (e) => {
-    if (!isValidOfficialUrl) {
+    setActionError('');
+    setPortalWarning('');
+
+    if (!hasValidOfficialUrl) {
       e.preventDefault();
       const msg = 'Official registration URL is missing or invalid for this event.';
       setActionError(msg);
@@ -165,23 +193,104 @@ export default function HackathonDetailsPage() {
       showToast(msg, 'error');
       return;
     }
+
     playSound('registerRedirect');
-    if (!user || registration || confirmingReg) return;
-    setActionError('');
-    setConfirmingReg(true);
-    try {
-      const reg = await trackRegistration(hackathon._id, { status: 'registered' });
-      if (reg) {
-        setRegistration(reg);
-        setTrackNotice('Confirmed in MongoDB and synced to My Registrations.');
-        showToast('Registration confirmed in HACKYSY & opening official portal.', 'success');
+
+    // Run non-blocking availability check so unreachable organizer portals display helpful fallback links
+    apiFetch(`/hackathons/${hackathon._id}/portal-check`)
+      .then((res) => {
+        if (res && (!res.valid || res.reachable === false)) {
+          setPortalWarning(
+            `${res.reason || 'Organizer portal appears unavailable right now.'} You can also try the Official Event Website or Original Source links below.`
+          );
+        }
+      })
+      .catch(() => {});
+
+    if (!user) {
+      setTrackNotice(
+        `Opened ${getUrlHostname(hackathon.officialRegistrationUrl)} in a new tab. Sign in if you want to track visits and registration status.`
+      );
+      return;
+    }
+
+    // Only record link_visited (NEVER auto-mark as registered on click or tab focus)
+    const visitResult = await recordRegistrationVisit(hackathon._id);
+    if (!visitResult.ok) {
+      setActionError(
+        'Opened the official portal, but could not save the link visit status due to a network issue.'
+      );
+      return;
+    }
+
+    if (visitResult.registration) {
+      setRegistration(visitResult.registration);
+      if (visitResult.registration.status === 'link_visited') {
+        setTrackNotice(
+          'Official registration link opened. Click "Mark as Registered" once you complete registration on the organizer portal.'
+        );
       }
+    }
+  };
+
+  const handleOpenMarkRegistered = () => {
+    setActionError('');
+    if (!hasValidOfficialUrl) {
+      const msg = 'Cannot mark registration: official registration URL is unavailable for this event.';
+      setActionError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+    if (isClosed) {
+      const msg = 'Registration deadline has passed for this hackathon.';
+      setActionError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+    if (!user) {
+      showToast('Please sign in to track your registration status.', 'info');
+      navigate(`/auth?next=/hackathons/${hackathon.slug || hackathon._id}`);
+      return;
+    }
+    setConfirmError('');
+    setConfirmModalOpen(true);
+  };
+
+  const handleConfirmRegistration = async (payload) => {
+    if (confirmSubmitting) return;
+    setConfirmError('');
+    setConfirmSubmitting(true);
+    try {
+      const savedReg = await confirmSelfRegistration(hackathon._id, payload);
+      setRegistration(savedReg);
+      setConfirmModalOpen(false);
+      setTrackNotice('Saved as Self-Reported Registration in your Student Dashboard.');
+      playSound('bookmark');
+      showToast('Saved as Self-Reported Registration.', 'success', { silent: true });
     } catch (err) {
-      const msg = err.message || 'Could not record registration status in HACKYSY.';
+      const msg = err.message || 'Could not save self-reported registration. Please retry.';
+      setConfirmError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setConfirmSubmitting(false);
+    }
+  };
+
+  const handleResetRegistration = async () => {
+    if (!user || removingReg) return;
+    setRemovingReg(true);
+    setActionError('');
+    try {
+      await removeRegistration(hackathon._id);
+      setRegistration(null);
+      setTrackNotice('Registration status reset to Not Registered.');
+      showToast('Removed from tracked registrations.', 'info');
+    } catch (err) {
+      const msg = err.message || 'Could not remove registration.';
       setActionError(msg);
       showToast(msg, 'error');
     } finally {
-      setConfirmingReg(false);
+      setRemovingReg(false);
     }
   };
 
@@ -199,7 +308,7 @@ export default function HackathonDetailsPage() {
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090D18]/75 via-[#111827]/90 to-[#090D18]" />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="relative w-full px-4 py-10 sm:px-6 lg:px-10">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#94A3B8] transition hover:text-[#F8FAFC]"
@@ -209,10 +318,10 @@ export default function HackathonDetailsPage() {
           </Link>
 
           <div className="mt-6 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="max-w-3xl">
+            <div className="min-w-0 flex-1 max-w-4xl">
               <div className="flex flex-wrap items-center gap-2">
                 {hackathon.featured && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#7049F5] to-[#398BFF] px-3 py-1 text-xs font-bold text-white">
+                  <span className="hs-btn-primary inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold">
                     <Sparkles className="h-3.5 w-3.5" />
                     Featured Opportunity
                   </span>
@@ -288,7 +397,7 @@ export default function HackathonDetailsPage() {
       </div>
 
       {/* BODY CONTENT + STICKY SIDEBAR */}
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
         <div className="grid gap-8 lg:grid-cols-12">
           {/* LEFT 8 COLUMNS */}
           <div className="space-y-6 lg:col-span-8">
@@ -386,7 +495,10 @@ export default function HackathonDetailsPage() {
                     Eligible B.Tech Branches
                   </span>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {(hackathon.eligibleBranches || ['CSE', 'IT', 'AI & ML', 'Data Science', 'Cyber Security']).map(
+                    {(hackathon.eligibleBranches && hackathon.eligibleBranches.length > 0
+                      ? hackathon.eligibleBranches
+                      : ['See official eligibility rules']
+                    ).map(
                       (b) => (
                         <span
                           key={b}
@@ -518,7 +630,7 @@ export default function HackathonDetailsPage() {
           <aside className="lg:col-span-4">
             <div className="space-y-6 lg:sticky lg:top-24">
               {/* Primary Sticky CTA Card */}
-              <div className="rounded-[16px] border border-[#7049F5]/45 bg-[#171E30] p-5 shadow-xl shadow-[#7049F5]/10">
+              <div className="rounded-[16px] border border-[var(--accent-primary-border)] bg-[#171E30] p-5 shadow-sm">
                 <span className="text-xs font-bold uppercase tracking-wider text-purple-300">
                   Total Prize Pool
                 </span>
@@ -534,26 +646,38 @@ export default function HackathonDetailsPage() {
                 )}
 
                 <div className="mt-4 flex flex-col gap-2.5">
-                  <a
-                    href={isValidOfficialUrl ? hackathon.officialRegistrationUrl : '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={handleRegisterClick}
-                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-lg transition ${
-                      cannotRegister
-                        ? 'cursor-not-allowed bg-[#202A40] text-[#94A3B8]'
-                        : 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] shadow-[#7049F5]/25 hover:brightness-110'
-                    }`}
-                  >
-                    {confirmingReg
-                      ? 'Confirming in Database...'
-                      : !isValidOfficialUrl
-                        ? 'Link Unavailable'
-                        : isClosed
-                          ? 'Registration Closed'
-                          : 'Register Now'}
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
+                  {cannotRegister ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#293047] bg-[#202A40] px-5 py-3 text-sm font-bold text-[#94A3B8]"
+                    >
+                      {!hasValidOfficialUrl ? 'Official Link Unavailable' : 'Registration Closed'}
+                      <ExternalLink className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <a
+                      href={hackathon.officialRegistrationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={handleRegisterClick}
+                      className="hs-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold"
+                    >
+                      {isSelfOrVerified ? 'Visit Official Portal' : 'Register Now'}
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+
+                  {!isSelfOrVerified && !cannotRegister && (
+                    <button
+                      type="button"
+                      onClick={handleOpenMarkRegistered}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#398BFF]/40 bg-[#398BFF]/15 px-4 py-2.5 text-sm font-bold text-[#F8FAFC] transition hover:bg-[#398BFF]/25"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-[#398BFF]" />
+                      Mark as Registered
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -576,15 +700,67 @@ export default function HackathonDetailsPage() {
                   </button>
                 </div>
 
-                {registration && (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#22C55E]/30 bg-[#22C55E]/15 px-3 py-2 text-xs font-semibold text-[#22C55E]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    Registered &amp; Confirmed ({registration.status})
+                {/* 4-State Registration Tracking Box */}
+                <div className="mt-4 rounded-xl border border-[#293047] bg-[#111827] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                      Your Status
+                    </span>
+                    <span
+                      data-testid="registration-status-badge"
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${regStateMeta.badgeCls}`}
+                    >
+                      {regStateMeta.state === 'verified' && <BadgeCheck className="h-3.5 w-3.5" />}
+                      {regStateMeta.state === 'self_reported' && <CheckCircle2 className="h-3.5 w-3.5" />}
+                      {regStateMeta.label}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#94A3B8]">{regStateMeta.description}</p>
+                  {activeRegistration?.verification?.referenceId && regStateMeta.state === 'verified' && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-[#22C55E]">
+                      Ref: {activeRegistration.verification.referenceId}
+                    </p>
+                  )}
+                  {regStateMeta.state === 'self_reported' && (
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#293047] pt-2 text-[11px]">
+                      <Link to="/dashboard" className="font-bold text-[#398BFF] hover:underline">
+                        Manage in Dashboard →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleResetRegistration}
+                        disabled={removingReg}
+                        className="font-semibold text-[#94A3B8] hover:text-rose-400 disabled:opacity-50"
+                      >
+                        {removingReg ? 'Resetting...' : 'Reset Status'}
+                      </button>
+                    </div>
+                  )}
+                  {!user && (
+                    <div className="mt-2 border-t border-[#293047] pt-2 text-[11px]">
+                      <Link
+                        to={`/auth?next=/hackathons/${hackathon.slug || hackathon._id}`}
+                        className="font-bold text-[#398BFF] hover:underline"
+                      >
+                        Sign in to track personal registration status →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
+                {trackNotice && (
+                  <p className="mt-2.5 rounded-lg border border-[#398BFF]/30 bg-[#398BFF]/10 px-2.5 py-1.5 text-xs text-sky-200">
+                    {trackNotice}
+                  </p>
+                )}
+                {portalWarning && (
+                  <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-xs text-amber-300">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{portalWarning}</span>
                   </div>
                 )}
-                {trackNotice && <p className="mt-2 text-xs text-[#22C55E]">{trackNotice}</p>}
                 {actionError && (
-                  <p className="mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs text-rose-300">
+                  <p className="mt-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs text-rose-300">
                     {actionError}
                   </p>
                 )}
@@ -696,8 +872,8 @@ export default function HackathonDetailsPage() {
       </div>
 
       {/* MOBILE STICKY BOTTOM CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#293047] bg-[#111827]/95 px-4 py-3 backdrop-blur-lg lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#293047] bg-[#111827] px-4 py-3 shadow-md lg:hidden">
+        <div className="flex w-full items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-[#94A3B8]">Prize Pool</p>
             <p className="truncate text-sm font-extrabold text-[#F8FAFC]">
@@ -718,23 +894,52 @@ export default function HackathonDetailsPage() {
             >
               <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-[#7049F5] text-[#7049F5]' : ''}`} />
             </button>
-            <a
-              href={isValidOfficialUrl ? hackathon.officialRegistrationUrl : '#'}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleRegisterClick}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold ${
-                cannotRegister
-                  ? 'cursor-not-allowed bg-[#202A40] text-[#94A3B8]'
-                  : 'bg-gradient-to-r from-[#7049F5] to-[#398BFF] text-white'
-              }`}
-            >
-              {!isValidOfficialUrl ? 'Unavailable' : isClosed ? 'Closed' : 'Register Now'}
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            {!isSelfOrVerified && !cannotRegister && (
+              <button
+                type="button"
+                onClick={handleOpenMarkRegistered}
+                className="rounded-xl border border-[#398BFF]/40 bg-[#398BFF]/15 px-3 py-2.5 text-xs font-bold text-[#F8FAFC]"
+              >
+                Mark Registered
+              </button>
+            )}
+            {cannotRegister ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-[#293047] bg-[#202A40] px-4 py-2.5 text-xs font-bold text-[#94A3B8]"
+              >
+                {!hasValidOfficialUrl ? 'Unavailable' : 'Closed'}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <a
+                href={hackathon.officialRegistrationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleRegisterClick}
+                className="hs-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold"
+              >
+                {isSelfOrVerified ? 'Official Portal' : 'Register Now'}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
           </div>
         </div>
       </div>
+
+      <RegistrationConfirmModal
+        isOpen={confirmModalOpen}
+        hackathon={hackathon}
+        onClose={() => {
+          if (!confirmSubmitting) setConfirmModalOpen(false);
+        }}
+        onConfirm={handleConfirmRegistration}
+        submitting={confirmSubmitting}
+        error={confirmError}
+        initialTeamName={activeRegistration?.teamName || ''}
+        initialNotes={activeRegistration?.notes || ''}
+      />
     </div>
   );
 }

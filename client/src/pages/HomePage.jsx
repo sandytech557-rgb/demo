@@ -160,11 +160,11 @@ export default function HomePage() {
   };
 
   return (
-    <div className="bg-[#090D18] text-[#F8FAFC]">
+    <div className="w-full flex-1 bg-[#090D18] text-[#F8FAFC]">
       {/* A. HERO SECTION */}
       <section className="relative overflow-visible border-b border-[#293047] bg-[#090D18]">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="max-w-3xl">
+        <div className="w-full px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
+          <div className="max-w-4xl">
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#6366F1]">
               Hackathon Index · B.Tech CSE, IT &amp; Engineering
             </p>
@@ -339,7 +339,7 @@ export default function HomePage() {
       </section>
 
       {/* MAIN CONTENT SECTIONS */}
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <main className="w-full px-4 pb-10 sm:px-6 lg:px-10">
         {/* B. FEATURED HIGH PRIZE POOL HACKATHONS */}
         <section id="featured" className="scroll-mt-20 border-b border-[#293047] py-12">
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -364,7 +364,7 @@ export default function HomePage() {
           </div>
 
           {featuredLoading ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="h-[430px] animate-pulse rounded-[16px] border border-[#293047] bg-[#171E30]" />
               ))}
@@ -390,7 +390,7 @@ export default function HomePage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {featured.map((hackathon, idx) => (
                 <RevealSection key={hackathon._id} delayMs={Math.min(idx * 55, 275)}>
                   <HackathonCard hackathon={hackathon} variant="featured" />
