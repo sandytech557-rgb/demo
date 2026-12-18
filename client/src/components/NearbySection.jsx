@@ -363,8 +363,9 @@ export default function NearbySection({ onShownIdsChange }) {
 
         <form onSubmit={handleManualLocationSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">City</label>
+            <label htmlFor="nearby-city-input" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">City</label>
             <input
+              id="nearby-city-input"
               type="text"
               value={manualCity}
               onChange={(e) => setManualCity(e.target.value)}
@@ -373,8 +374,9 @@ export default function NearbySection({ onShownIdsChange }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">State</label>
+            <label htmlFor="nearby-state-input" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">State</label>
             <input
+              id="nearby-state-input"
               type="text"
               value={manualState}
               onChange={(e) => setManualState(e.target.value)}
@@ -383,8 +385,9 @@ export default function NearbySection({ onShownIdsChange }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">PIN Code</label>
+            <label htmlFor="nearby-pin-input" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">PIN Code</label>
             <input
+              id="nearby-pin-input"
               type="text"
               value={manualPin}
               onChange={(e) => setManualPin(e.target.value)}
@@ -393,8 +396,9 @@ export default function NearbySection({ onShownIdsChange }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">Distance</label>
+            <label htmlFor="nearby-radius-select" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#94A3B8]">Distance</label>
             <select
+              id="nearby-radius-select"
               value={radiusKm}
               onChange={(e) => {
                 setRadiusKm(e.target.value);

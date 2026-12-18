@@ -527,7 +527,7 @@ export default function Navbar() {
               type="button"
               onClick={() => handleSectionNav('nearby')}
               data-active={location.pathname === '/' && activeSection === 'nearby'}
-              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
+              className="nav-link-white-hover rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8]"
             >
               Nearby Hackathons
             </button>
@@ -535,7 +535,7 @@ export default function Navbar() {
               type="button"
               onClick={() => handleSectionNav('explore')}
               data-active={location.pathname === '/' && activeSection === 'explore'}
-              className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:bg-[#202A40] hover:text-[#F8FAFC]"
+              className="nav-link-white-hover rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8]"
             >
               Explore All
             </button>

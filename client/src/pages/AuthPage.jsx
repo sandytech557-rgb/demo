@@ -258,7 +258,7 @@ export default function AuthPage() {
               }}
               className={`flex items-center gap-1.5 rounded-md px-5 py-2 text-xs font-semibold transition ${
                 mode === 'login'
-                  ? 'bg-[#6366F1] text-white'
+                  ? 'hs-btn-primary'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -274,7 +274,7 @@ export default function AuthPage() {
               }}
               className={`flex items-center gap-1.5 rounded-md px-5 py-2 text-xs font-semibold transition ${
                 mode === 'register'
-                  ? 'bg-[#6366F1] text-white'
+                  ? 'hs-btn-primary'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -286,7 +286,7 @@ export default function AuthPage() {
 
         <div className="p-6 sm:p-8">
           {error && (
-            <div className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300">
+            <div role="alert" className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300">
               {error}
             </div>
           )}

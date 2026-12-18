@@ -466,7 +466,7 @@ async function listExploreHackathons(req, res) {
           Hackathon.aggregate([
             { $match: query },
             { $addFields: { _sortDate: { $ifNull: [primaryField, farFuture] } } },
-            { $sort: { _sortDate: 1, prizePoolAmount: -1 } },
+            { $sort: { _sortDate: 1, prizePoolAmount: -1, _id: 1 } },
             { $skip: skip },
             { $limit: limitNum },
             { $project: LIST_PROJECTION_OBJ },
@@ -476,7 +476,8 @@ async function listExploreHackathons(req, res) {
         hackathons = aggRows;
         total = count;
       } else {
-        const sortObj = sort === 'recently_added' ? { createdAt: -1 } : { prizePoolAmount: -1, createdAt: -1 };
+        const sortObj =
+          sort === 'recently_added' ? { createdAt: -1, _id: 1 } : { prizePoolAmount: -1, createdAt: -1, _id: 1 };
         const [rows, count] = await Promise.all([
           Hackathon.find(query).select(LIST_PROJECTION).sort(sortObj).skip(skip).limit(limitNum).maxTimeMS(3500).lean(),
           Hackathon.countDocuments(query).maxTimeMS(3500),

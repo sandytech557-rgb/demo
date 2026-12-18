@@ -183,7 +183,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
               setPage(1);
             }}
             className={`rounded-md px-3.5 py-2 text-xs font-semibold transition ${
-              !archived ? 'bg-[#6366F1] text-white' : 'text-[#94A3B8] hover:text-white'
+              !archived ? 'hs-btn-primary' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Upcoming &amp; Open
@@ -196,7 +196,7 @@ export default function ExploreSection({ excludeIds = [], externalSearch = '', e
               setPage(1);
             }}
             className={`flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition ${
-              archived ? 'bg-[#6366F1] text-white' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+              archived ? 'hs-btn-primary' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             <Archive className="h-3.5 w-3.5" />
