@@ -13,8 +13,6 @@ import {
   ShieldCheck,
   Sun,
   User,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import HackysyLogo from './HackysyLogo';
@@ -28,14 +26,13 @@ import { formatINR } from '../utils/format';
 export default function Navbar() {
   const { user, savedIds, registrations, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
-  const { soundEnabled, volume, toggleSound, setVolume, playSound } = useSound();
+  const { playSound } = useSound();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const [quickResults, setQuickResults] = useState([]);
   const [quickLoading, setQuickLoading] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [soundMenuOpen, setSoundMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
@@ -46,7 +43,6 @@ export default function Navbar() {
   const navigate = useNavigate();
   const searchRef = useRef(null);
   const notifRef = useRef(null);
-  const soundRef = useRef(null);
   const avatarRef = useRef(null);
   const manualNavLockRef = useRef(0);
 
@@ -74,7 +70,6 @@ export default function Navbar() {
     function handleOutside(e) {
       if (searchRef.current && !searchRef.current.contains(e.target)) setSearchOpen(false);
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
-      if (soundRef.current && !soundRef.current.contains(e.target)) setSoundMenuOpen(false);
       if (avatarRef.current && !avatarRef.current.contains(e.target)) setAvatarMenuOpen(false);
     }
     document.addEventListener('mousedown', handleOutside);

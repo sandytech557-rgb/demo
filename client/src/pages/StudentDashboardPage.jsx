@@ -21,8 +21,6 @@ import {
   Sparkles,
   Trash2,
   User,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
@@ -76,7 +74,7 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
     removeRegistration,
     loadStudentData,
   } = useAuth();
-  const { soundEnabled, volume, toggleSound, setVolume, playSound } = useSound();
+  const { playSound } = useSound();
   const { showToast } = useToast();
   const [deviceLocState, setDeviceLocState] = useState(null);
   const [locPermState, setLocPermState] = useState('prompt');
@@ -1185,52 +1183,6 @@ export default function StudentDashboardPage({ initialTab = 'overview' }) {
             <div className="animate-fade-up space-y-6">
               {/* Light Mode Background Templates */}
               <LightBackgroundSelector />
-
-              {/* Sound Effects Preferences */}
-              <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#F8FAFC]">
-                      {soundEnabled ? (
-                        <Volume2 className="h-5 w-5 text-[#22C55E]" />
-                      ) : (
-                        <VolumeX className="h-5 w-5 text-[#94A3B8]" />
-                      )}
-                      UI Sound Effects &amp; Audio Feedback
-                    </h2>
-                    <p className="mt-0.5 text-xs text-[#94A3B8]">
-                      Subtle digital feedback for clicks, bookmarks, logins, and transitions (saved locally in browser).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={toggleSound}
-                    aria-pressed={soundEnabled}
-                    className={`rounded-xl border px-4 py-2 text-xs font-bold transition ${
-                      soundEnabled
-                        ? 'border-[#22C55E]/40 bg-[#22C55E]/15 text-[#22C55E]'
-                        : 'border-[#293047] bg-[#111827] text-[#94A3B8] hover:text-[#F8FAFC]'
-                    }`}
-                  >
-                    Sound: {soundEnabled ? 'ON' : 'OFF'}
-                  </button>
-                </div>
-
-                <div className="mt-4 max-w-sm">
-                  <div className="flex justify-between text-xs text-[#94A3B8]">
-                    <span>Feedback Volume</span>
-                    <span className="font-bold text-[#F8FAFC]">{Math.round(volume * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5"
-                    max="100"
-                    value={Math.round(volume * 100)}
-                    onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                    className="mt-2 w-full accent-[#7049F5]"
-                  />
-                </div>
-              </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-6">
               <div className="rounded-[16px] border border-[#293047] bg-[#171E30] p-6">
